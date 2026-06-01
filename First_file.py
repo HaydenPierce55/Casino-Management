@@ -3,7 +3,7 @@
 #this is our code
 import tkinter as tk
 
-print("Hello, World!")
+print("Hello, Word!")
 root = tk.Tk()
 
 root.geometry("800x500") #size of window
