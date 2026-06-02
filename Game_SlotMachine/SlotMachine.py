@@ -5,7 +5,7 @@ def main():
     playerMoney = 1000
 
     betPlaced = False
-    bet = 0
+    bet, result = 0
 
     playing = True
     playing = 'y'
