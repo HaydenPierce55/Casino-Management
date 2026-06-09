@@ -1,4 +1,5 @@
 from SlotMachine_Functions import spinRoller, symbolCheck
+import tkinter as tk
 
 def main():
 
@@ -6,17 +7,36 @@ def main():
 
     betPlaced = False
     bet = 0
+    lastBet = 0
 
     playing = True
     playing = 'y'
 
+    print("\n --- To place last placed bet, just hit \"Enter\" when asked for a bet.")
+    print(" --- To quit the game, type \"x\" in the betting field and then hit \"Enter\".")
+
     while (playing == 'y'):
 
-        print(f"\nYou have: ${playerMoney}")
+        betPlaced = False
+        bet = 0
 
         while (not betPlaced):
-            print("How much money would you like to place?")
-            bet = int(input("Bet: $"))
+            print(f"\nYou have: ${playerMoney}")
+            print("\nHow much money would you like to place?")
+            userInput = (input("Bet: $"))
+
+            #Is user trying to input nothing? (Re-Place bet)
+            if userInput == "" and lastBet > 0:
+                bet = lastBet
+            elif userInput == "":
+                print("You must place a bet before you can re-place your bet!")
+                continue
+            elif userInput == "x":
+                playing = 'n'
+                break
+            else:
+                bet = int(userInput)
+
             if (bet > playerMoney):
                 print("You don't have that much money! Place a lower bet!")
                 betPlaced = False
@@ -27,8 +47,9 @@ def main():
                 print("You can't place a negative bet! Place a higher bet!")
                 betPlaced = False
             else:
-                print("Your bet has been placed!")
+                print("\nYour bet has been placed!\n")
                 playerMoney = playerMoney - bet
+                lastBet = bet
                 betPlaced = True
 
         symbol1 = spinRoller()
@@ -41,13 +62,12 @@ def main():
 
         if (result <= 0):
             print(f"\n --- You Lost ${bet}! ---")
-            playerMoney -= bet
         else:
             print(f"\n +++ You won ${result}!!!!! +++")
             playerMoney += result
 
-        print(f" === You now have: ${playerMoney}")
+        print(f"\n === You now have: ${playerMoney}")
         
-        playing = input("Would you like to play again? y/n: ")
+        playing = 'y'
 
 main()
