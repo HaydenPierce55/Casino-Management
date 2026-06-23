@@ -1,6 +1,21 @@
 import random
+from pathlib import Path
 
-symbols = ['7','3xbar','2xbar','bar','bell','watermelon','grapes','lemon','cherries']
+DIR_SCRIPT = Path(__file__).parent.resolve()
+DIR_ASSETS = DIR_SCRIPT / "Assets"
+DIR_GUI = DIR_ASSETS / "GUI"
+DIR_SYMBOLS = DIR_GUI / "Symbols"
+
+symbols = {'seven': DIR_SYMBOLS / 'seven.png',
+           '3xbar': DIR_SYMBOLS / '3xbar.png',
+           '2xbar': DIR_SYMBOLS / '2xbar.png',
+           'bar': DIR_SYMBOLS / 'bar.png',
+           'bell': DIR_SYMBOLS / 'bell.png',
+           'watermelon': DIR_SYMBOLS / 'watermelon.png',
+           'grapes': DIR_SYMBOLS / 'grapes.png',
+           'lemon': DIR_SYMBOLS / 'lemon.png',
+           'cherries': DIR_SYMBOLS / 'cherry.png'}
+
 bars = ['3xbar','2xbar','bar']
 
 paytable = {
@@ -18,9 +33,30 @@ paytable = {
    #symbol1 = cherries: 1
 }
 
+def place_bet(in_Bet):
+    betPlaced = False
+    bet = int(in_Bet)
+
+    while (not betPlaced):
+
+        if (bet > playerMoney):
+            print("You don't have that much money! Place a lower bet!")
+            betPlaced = False
+        elif (bet == 0):
+            print("You can't place a bet of $0! Place a higher bet!")
+            betPlaced = False
+        elif (bet < 0):
+            print("You can't place a negative bet! Place a higher bet!")
+            betPlaced = False
+        else:
+            print("\nYour bet has been placed!\n")
+            playerMoney = playerMoney - bet
+            lastBet = bet
+            betPlaced = True
+
 def spinRoller():
     print("--- Spinning Roller ---")
-    return random.choice(symbols)
+    return random.choice(list(symbols.keys()))
 
 def symbolCheck(symbol1, symbol2, symbol3):
 
