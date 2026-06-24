@@ -1,16 +1,11 @@
-from SlotMachine_Functions import spinRoller, symbolCheck, place_bet, symbols
+from SlotMachine_Functions import spinRoller, symbolCheck, symbols
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
 
-playerMoney = 1000
-
 betPlaced = False
-bet = 0
-currentBet = 0
 
 playing = True
-playing = 'y'
 
 symbol1 = 'empty'
 symbol2 = 'empty'
@@ -18,82 +13,119 @@ symbol3 = 'empty'
 
 symbol_images = {}
 
-def main():
-
-    print("\n --- To place last placed bet, just hit \"Enter\" when asked for a bet.")
-    print(" --- To quit the game, type \"x\" in the betting field and then hit \"Enter\".")
-
-    while (playing == 'y'):
-
-        print("\n| ", symbol1, " | ", symbol2, " | ", symbol3, " |\n")
-
-        result = (bet * symbolCheck(symbol1, symbol2, symbol3))
-
-        if (result <= 0):
-            print(f"\n --- You Lost ${bet}! ---")
-        else:
-            print(f"\n +++ You won ${result}!!!!! +++")
-            playerMoney += result
-
-        print(f"\n === You now have: ${playerMoney}")
-        
-        playing = 'y'
-
 def load_images():
     for symbol, path in symbols.items():
         try:
             pil_img = Image.open(path)
-            pil_img = pil_img.resize((150, 150))      # Adjust size to your preference
+            pil_img = pil_img.resize((100, 100))      # Adjust size to your preference
             symbol_images[symbol] = ImageTk.PhotoImage(pil_img)
         except Exception as e:
             print(f"Error loading image for {symbol}: {e}")
             # Optional fallback
             symbol_images[symbol] = None
 
+def place_bet():
+    global betPlaced
+
+    newBet = int(entry_Bet.get())
+    print(f"Placing bet: ${newBet}...")
+    
+    if (newBet <= playerMoney_var.get()) & (newBet > 0):
+        currentBet_var.set(newBet)
+        betPlaced = True
+    elif newBet == 0:
+        betPlaced = False
+        messagebox.showerror("Bet can not bet $0", "Please enter a bet higher than $0!")
+    elif newBet < 0:
+        betPlaced = False
+        messagebox.showerror("Negative bet entered!", "Please enter a positive bet!")
+    elif newBet > playerMoney_var.get():
+        betPlaced = False
+        messagebox.showerror("Bet is too big!", "You don't have enough! Please place a smaller bet!")
+    else:
+        betPlaced = False
+        messagebox.showerror("Invalid Bet!", "Please enter a valid bet!")
+
 def spin():
-    symbol1 = spinRoller()
-    symbol2 = spinRoller()
-    symbol3 = spinRoller()
+    global playerMoney_var, currentBet_var
+    if betPlaced:
+        if (playerMoney_var.get() > 0) & (currentBet_var.get() <= playerMoney_var.get()):
+            # Spin Randomly for the 3 symbols
+            symbol1 = spinRoller()
+            symbol2 = spinRoller()
+            symbol3 = spinRoller()
 
-    print(f"\n| {symbol1} | {symbol2} | {symbol3} |")
+            # Update the 3 reels
+            labels_Reels[0].config(image=symbol_images[symbol1])
+            labels_Reels[1].config(image=symbol_images[symbol2])
+            labels_Reels[2].config(image=symbol_images[symbol3])
 
-    # Update the three reels
-    labels_Reels[0].config(image=symbol_images[symbol1])
-    labels_Reels[1].config(image=symbol_images[symbol2])
-    labels_Reels[2].config(image=symbol_images[symbol3])
+            # Keep reference to the images
+            labels_Reels[0].image = symbol_images[symbol1]
+            labels_Reels[1].image = symbol_images[symbol2]
+            labels_Reels[2].image = symbol_images[symbol3]
 
-    # Critical: Keep strong reference to the images
-    labels_Reels[0].image = symbol_images[symbol1]
-    labels_Reels[1].image = symbol_images[symbol2]
-    labels_Reels[2].image = symbol_images[symbol3]
+            # Check if the player has won anything
+            multiplier = symbolCheck(symbol1, symbol2, symbol3)
 
+            # Calculate new balance
+            winnings = currentBet_var.get() * multiplier
+            new_balance = playerMoney_var.get() - currentBet_var.get() + winnings
+            playerMoney_var.set(new_balance)
 
-#GUI - Root Window
+            if multiplier > 1:
+                last_win_var.set(f"Last Win: ${winnings} ({multiplier}x)")
+                status_var.set(f"+++ You won! +${winnings} +++")
+            elif multiplier == 1:
+                status_var.set("=== Bet Returned === ")
+            else:
+                status_var.set("--- No win this time... ---")
+        else:
+            messagebox.showerror("Not enough money!", "You will go into debt! Get more money first!")
+    else:
+            messagebox.showerror("No bet entered!", "Please enter a bet first!")
+
+# ===== GUI - Root Window =====
 root = tk.Tk()
 root.title("Classic Slots")
 root.geometry("540x540")
 
-#GUI - Frame: Slots Title - Root(row=0,col=0)
+playerMoney_var = tk.IntVar(value=1000)
 
-frame_SlotsTitle = ttk.Frame(root)
+root.rowconfigure(0, weight=1)
+root.columnconfigure(0, weight=1)
+
+frame_Root = tk.Frame()
+frame_Root.grid(row=0, column=0, sticky="")
+
+# ===== GUI - Frame: Slots Title - Root(row=0,col=0) =====
+
+frame_SlotsTitle = ttk.Frame(frame_Root)
 frame_SlotsTitle.grid(row=0, column=0)
 
-#GUI - Frame: Paytable - Root(row=1,col=0)
+# ===== GUI - Frame: Paytable - Root(row=1,col=0) =====
 
-frame_PayTable = ttk.Frame(root)
-frame_PayTable.grid(row=1, column=0)
+frame_TopInfo = ttk.Frame(frame_Root)
+frame_TopInfo.grid(row=1, column=0, sticky="w")
 
-#GUI - Frame: Slot Reels (row=2,col=0)
+ttk.Label(frame_TopInfo, text="Balance: $", 
+          font=("Arial", 14, "bold")).pack(side="left")
+
+balance_label = ttk.Label(frame_TopInfo, textvariable=playerMoney_var, 
+                         font=("Arial", 14, "bold"))
+balance_label.pack(side="left")
+
+# ===== GUI - Frame: Slot Reels (row=2,col=0) =====
 
 load_images()
 
 labels_Reels = []
 
-frame_Reels = ttk.Frame(root)
+frame_Reels = ttk.Frame(frame_Root)
 frame_Reels.grid(row=2, column=0)
 
 for i in range(3):
-    label = tk.Label(frame_Reels, image=symbol_images.get('seven'),   # Start with 7 as placeholder
+    label = tk.Label(frame_Reels, image=symbol_images.get('seven'),   # Starts with 7 as placeholder
                                              bd=4, relief="sunken")
     label.grid(row=0, column=i, padx=15, pady=10)
     labels_Reels.append(label)
@@ -101,26 +133,47 @@ for i in range(3):
     # Keep reference so image doesn't disappear
     label.image = symbol_images.get('seven')
 
-#GUI - Frame: Betting Interface - Root(row=3,col=0)
+# ===== GUI - Frame: Betting Interface - Root(row=3,col=0) =====
 
-frame_BetArea = ttk.Frame(root)
+currentBet_var = tk.IntVar(value=0)
+
+frame_BetArea = ttk.Frame(frame_Root)
 frame_BetArea.grid(row=3, column=0)
 
-bet_Label = ttk.Label(frame_BetArea, text="Bet Amount:")
-bet_Entry = ttk.Entry(frame_BetArea, textvariable=currentBet, width=10)
-bet_Entry.grid(row=0, column=1)
+ttk.Label(frame_BetArea, text="Current Bet: $", font=("Arial", 14, "bold")).grid(row=0, column=0, pady=5)
 
-button_PlaceBet=ttk.Button(frame_BetArea, text="Place Bet", command=place_bet)
-button_PlaceBet.grid(row=1, column=0)
+label_Bet = ttk.Label(frame_BetArea, textvariable=currentBet_var, font=("Arial", 14, "bold"))
+label_Bet.grid(row=0, column=1)
 
-#GUI - Frame: Spin Lever - Root(row=3,col=1)
+frame_Bet = ttk.Frame(frame_BetArea)
+frame_Bet.grid(row=1, column=0)
+label_Bet = ttk.Label(frame_Bet, text="Bet:")
+label_Bet.grid(row=0, column=0)
+entry_Bet = ttk.Entry(frame_Bet, width=10)
+entry_Bet.grid(row=0, column=1)
 
-button_Spin = ttk.Button(root, text="Pull Lever", command=spin, style="big.TButton")
+button_PlaceBet = ttk.Button(frame_BetArea, text="Place Bet", command=place_bet)
+#button_PlaceBet.bind("<return>")   <--- Bind <Return> to place_bet()
+button_PlaceBet.grid(row=2, column=0, pady=5)
+
+# ===== GUI - Frame: Spin Lever - Root(row=3,col=1) =====
+
+button_Spin = ttk.Button(frame_Root, text="Pull Lever", command=spin, style="big.TButton")
+#button_Spin.bind("<space>")     <--- Bind <Space> to spin()
 button_Spin.grid(row=3, column=1)
 
-#GUI - Frame: Win/Loss Tracker - Root(row=4,col=0)
+# ===== GUI - Frame: Win/Loss Tracker - Root(row=4,col=0) =====
 
-frame_WinLossTracker = ttk.Frame(root)
-frame_WinLossTracker.grid(row=4, column=0)
+status_var = tk.StringVar(value="Enter a bet, then commit it to start playing!")
+last_win_var = tk.StringVar(value="")
+
+frame_Notifs = ttk.Frame(frame_Root)
+frame_Notifs.grid(row=4, column=0)
+
+label_Noti = ttk.Label(frame_Notifs, textvariable=status_var, font=('Arial', 11, "bold"))
+label_Noti.grid(row=0, column=0, pady=5)
+
+label_LastWin = ttk.Label(frame_Notifs, textvariable=last_win_var, font=("Arial", 12))
+label_LastWin.grid(row=1, column=0)
 
 root.mainloop()

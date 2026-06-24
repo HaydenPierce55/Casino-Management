@@ -33,27 +33,6 @@ paytable = {
    #symbol1 = cherries: 1
 }
 
-def place_bet(in_Bet):
-    betPlaced = False
-    bet = int(in_Bet)
-
-    while (not betPlaced):
-
-        if (bet > playerMoney):
-            print("You don't have that much money! Place a lower bet!")
-            betPlaced = False
-        elif (bet == 0):
-            print("You can't place a bet of $0! Place a higher bet!")
-            betPlaced = False
-        elif (bet < 0):
-            print("You can't place a negative bet! Place a higher bet!")
-            betPlaced = False
-        else:
-            print("\nYour bet has been placed!\n")
-            playerMoney = playerMoney - bet
-            lastBet = bet
-            betPlaced = True
-
 def spinRoller():
     print("--- Spinning Roller ---")
     return random.choice(list(symbols.keys()))
