@@ -58,7 +58,10 @@ def initialize_casino():
         ("Bob", "Williams"), ("Charlie", "Brown")
     ]
     
-    for i, (fname, lname) in enumerate(players, start=3001):
+    for i, (fname, lname) in enumerate(players, start=3001): 
+    #what do these lines 61-65 do? They are creating a unique ID for each player starting from 3001,
+    #generating a random balance for each player between 500 and 2000, determining if the player is a high roller based on their balance, 
+    #and creating a username by combining the first letter of the first name with the last name in lowercase. Then, it inserts this data into the LOGIN and PLAYER tables in the database.
         balance = random.uniform(500, 2000)
         high_roller = 1 if balance > 1000 else 0
         username = f"{fname[0].lower()}{lname.lower()}"
