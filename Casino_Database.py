@@ -4,6 +4,8 @@ import sqlite3
 #THIS SHIT MAKES A DATABASE CALLED Casino.db AND CREATES TABLES FOR LOGIN, ADMIN, INSTRUCTOR, STUDENT, COURSE, AND REGISTRATION.
 #IT ALSO POPULATES THE TABLES WITH SEED DATA FOR INSTRUCTORS, STUDENTS, AND COURSES.
 
+#Database: users, games, history of players (high-rollers) and gains/losses, list of cheaters.
+#Search/sort/data structure: see above, be able to search.
 
 # database file connection 
 database = sqlite3.connect("Casino.db") 
@@ -14,12 +16,21 @@ cursor = database.cursor()
 # SQL command to create a table in the database 
 sql_command = """CREATE TABLE IF NOT EXISTS LOGIN (  
 ID INTEGER PRIMARY KEY NOT NULL,
-EMAIL TEXT UNIQUE NOT NULL,
+USERNAME TEXT UNIQUE NOT NULL,
 PASSWORD TEXT NOT NULL,
 ROLE TEXT NOT NULL)
 ;"""
   
-# execute the statement 
+
+  # need an admin and a player 
+  # as well as for the player to be denoted as a high roller 
+  # the player starts with a random numner generated amount of money, and if above 1000$ denoted as high roller
+  # High roller can either be a derived class of player or just a idk
+  # High roller should have an increased betting limit per game as opposed to a regular player
+  # as well as a concatanation of High roller or VIP
+  # execute the statement 
+
+
 cursor.execute(sql_command) 
 
 sql_command = """CREATE TABLE IF NOT EXISTS ADMIN (  
@@ -28,35 +39,24 @@ FIRST_NAME TEXT NOT NULL,
 LAST_NAME TEXT NOT NULL,
 TITLE TEXT NOT NULL,
 OFFICE TEXT NOT NULL,
-EMAIL TEXT NOT NULL,
+USERNAME TEXT NOT NULL,
 FOREIGN KEY(ID) REFERENCES LOGIN(ID))
 ;"""
 cursor.execute(sql_command) 
 
-sql_command = """CREATE TABLE IF NOT EXISTS INSTRUCTOR (  
+sql_command = """CREATE TABLE IF NOT EXISTS PLAYER (  
 ID INTEGER PRIMARY KEY NOT NULL,
 FIRST_NAME TEXT NOT NULL,
 LAST_NAME TEXT NOT NULL,
 TITLE TEXT NOT NULL,
 HIREYEAR INTEGER NOT NULL,
 DEPT CHAR(4) NOT NULL,
-EMAIL TEXT NOT NULL,
-FOREIGN KEY(ID) REFERENCES LOGIN(ID))
+USERNAME TEXT NOT NULL,
+FOREIGN KEY(ID) REFERENCES LOGIN(ID))   
 ;"""
 cursor.execute(sql_command) 
 
-sql_command = """CREATE TABLE IF NOT EXISTS STUDENT (  
-ID INTEGER PRIMARY KEY NOT NULL,
-FIRST_NAME TEXT NOT NULL,
-LAST_NAME TEXT NOT NULL,
-GRADYEAR INTEGER NOT NULL,
-MAJOR CHAR(4) NOT NULL,
-EMAIL TEXT NOT NULL,
-FOREIGN KEY(ID) REFERENCES LOGIN(ID))
-;"""
-cursor.execute(sql_command) 
-
-sql_command = """CREATE TABLE IF NOT EXISTS COURSE (  
+sql_command = """CREATE TABLE IF NOT EXISTS GAMES (  
 CRN INTEGER PRIMARY KEY NOT NULL,
 TITLE TEXT NOT NULL,
 DEPARTMENT TEXT NOT NULL,
@@ -87,34 +87,25 @@ sql_command = """INSERT OR IGNORE INTO ADMIN VALUES(1000, 'Vera', 'Rubin', 'Regi
 cursor.execute(sql_command) 
 
 # POPULATING THE REST OF THE REQUIRED SEED DATA VIA LOOPS
-instructors = [
-    ("Alan", "Turing", "Prof", 2010, "BSCO"), ("Grace", "Hopper", "Prof", 2005, "BCOS"),
-    ("Ada", "Lovelace", "Prof", 2012, "BSCO"), ("John", "Von Neumann", "Prof", 2008, "BCOS"),
-    ("Nikola", "Tesla", "Prof", 2015, "BSEE"), ("Thomas", "Edison", "Prof", 2011, "BSEE"),
-    ("Marie", "Curie", "Prof", 2009, "BSAS"), ("Isaac", "Newton", "Prof", 2001, "BSAS"),
-    ("Albert", "Einstein", "Prof", 2004, "BSAS"), ("Galileo", "Galilei", "Prof", 2007, "BSAS"),
-    ("Katie", "Bouman", "Prof", 2019, "BCOS"), ("Margaret", "Hamilton", "Prof", 2016, "BSCO"),
-    ("Tim", "Berners-Lee", "Prof", 2014, "BSCO"), ("Linus", "Torvalds", "Prof", 2018, "BCOS"),
-    ("Donald", "Knuth", "Prof", 2006, "BSCO")
-]
+
 for user_id, (first_name, last_name, title, hire_year, dept) in enumerate(instructors, start=2001):
     email = f"{last_name.lower()}{first_name[0].lower()}@wit.edu"
     cursor.execute(f"INSERT OR IGNORE INTO LOGIN VALUES({user_id}, '{email}', 'pass123', 'Instructor');")
     cursor.execute(f"INSERT OR IGNORE INTO INSTRUCTOR VALUES({user_id}, '{first_name}', '{last_name}', '{title}', {hire_year}, '{dept}', '{email}');")
 
-students = [
+players = [
     ("John", "Doe"), ("Jane", "Smith"), ("Alice", "Johnson"), ("Bob", "Williams"),
     ("Charlie", "Brown"), ("Diana", "Prince"), ("Evan", "Wright"), ("Fiona", "Gallagher"),
     ("George", "Miller"), ("Hannah", "Davis"), ("Ian", "Moore"), ("Julia", "Taylor"),
     ("Kevin", "Anderson"), ("Laura", "Thomas"), ("Michael", "Jackson"), ("Nina", "White"),
     ("Oscar", "Harris"), ("Paula", "Martin"), ("Quinn", "Thompson"), ("Rachel", "Garcia")
 ]
-for user_id, (first_name, last_name) in enumerate(students, start=3001):
-    email = f"{last_name.lower()}{first_name[0].lower()}@student.wit.edu"
-    cursor.execute(f"INSERT OR IGNORE INTO LOGIN VALUES({user_id}, '{email}', 'pass123', 'Student');")
-    cursor.execute(f"INSERT OR IGNORE INTO STUDENT VALUES({user_id}, '{first_name}', '{last_name}', 2026, 'BSCO', '{email}');")
+for user_id, (first_name, last_name) in enumerate(players, start=3001):
+    username = f"{first_name[0].lower()}{last_name.lower()}"
+    cursor.execute(f"INSERT OR IGNORE INTO LOGIN VALUES({user_id}, '{username}', 'pass123', 'Player');")
+    cursor.execute(f"INSERT OR IGNORE INTO PLAYER VALUES({user_id}, '{first_name}', '{last_name}', '{username}');")
 
-courses = [
+games = [
     (101, "Intro to Programming", "BSCO", "08:00", "MWF", "Fall", 2026, 4, 2001),
     (102, "Data Structures", "BCOS", "10:00", "TR", "Fall", 2026, 4, 2002),
     (103, "Circuits I", "BSEE", "13:00", "MWF", "Fall", 2026, 4, 2005),
