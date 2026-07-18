@@ -88,21 +88,21 @@ class KenoGame:
         self.total_numbers = 80
         self.draw_count = 20
 
-    #Auto generate numbers for players ticket
+    # Auto generate numbers for players ticket
     def quick_pick(self, spots):   
         return random.sample(range(1, self.total_numbers + 1), spots)
 
-    #20 winning numbers are selected from the range of 1 to 80
+    # 20 winning numbers are selected from the range of 1 to 80
     def draw_winning_numbers(self):
         return random.sample(range(1, self.total_numbers + 1), self.draw_count)
 
-    #Multiplier odds based on official North Carolina Lottery site
+    # Multiplier odds based on official North Carolina Lottery site
     def get_bonus_multiplier(self):
         choices = [10, 5, 4, 3, 2, 1]
         weights = [1.25, 3.75, 6.25, 6.25, 42.55, 40.0] 
         return random.choices(choices, weights=weights, k=1)[0]
 
-    #Calculates winnings based on the paytable and active multipliers while enforcing the cap
+    # Calculates winnings based on the paytable and active multipliers while enforcing the cap
     def calculate_payout(self, base_wager, spots, matched_count, use_multiplier=False):
         base_multiplier = PAYTABLE.get(spots, {}).get(matched_count, 0)
         payout = base_wager * base_multiplier
@@ -124,7 +124,7 @@ class KenoGame:
 # SECTION 4: TERMINAL EXECUTION (Not needed when using section 5)
 #____________________________________________________________________________________________________
 
-#Case for invalid user inputs
+# Case for invalid user inputs
 def get_valid_input(prompt, cast_type, condition_func):
     while True:
         try:
@@ -136,7 +136,7 @@ def get_valid_input(prompt, cast_type, condition_func):
         except ValueError:
             print("\t*Invalid. Please enter a valid number.")
 
-#Game start
+# Game start
 def run_Keno():
     print("\nWelcome to Keno!")
     
@@ -207,7 +207,7 @@ def run_Keno():
         if play_again != 'y':
             break
 
-    #Final stats and history print
+    # Final stats and history print
     print("\n___________________________________")
     print("          FINAL SESSION STATS")
     print("___________________________________")
@@ -247,175 +247,186 @@ def run_Keno():
 
 
 
+# SECTION 4: HEADLESS SIMULATION BOT
+#____________________________________________________________________________________________________
+
+def simulate_keno_rounds(rounds=100, starting_balance=1000):
+    """
+    Runs Keno instantly without a GUI or terminal prompts to generate bulk database logic.
+    Returns the player.stats and player.history dictionaries for database insertion.
+    """
+    player = Player(starting_balance)
+    game = KenoGame()
+    
+    for _ in range(rounds):
+        # Bot Strategy: Randomize choices for a realistic data spread
+        spots = random.randint(1, 10)
+        base_wager = random.choice([1, 2, 3, 5, 10])
+        use_multiplier = random.choice([True, False])
+        
+        round_wager = base_wager * 2 if use_multiplier else base_wager
+        
+        # Stop simulation if the bot goes bankrupt
+        if round_wager > player.balance:
+            break
+            
+        player_numbers = game.quick_pick(spots)
+        winning_numbers = game.draw_winning_numbers()
+        
+        matched_count = len(set(player_numbers).intersection(set(winning_numbers)))
+        round_payout, applied_multi = game.calculate_payout(base_wager, spots, matched_count, use_multiplier)
+        
+        player.record_game(round_wager, round_payout)
+        
+    return player.stats, player.history
+
+# You can test it by adding this temporarily to the bottom of your file:
+# if __name__ == "__main__":
+#     stats, history = simulate_keno_rounds(100, 1000)
+#     print(f"Simulated {stats['total_rounds_played']} rounds. Net Profit: ${stats['total_net_profit']:.2f}")
+
+
+
+
+
 # SECTION 5: TKINTER GUI
 #____________________________________________________________________________________________________
 
 def open_slip_window(initial_balance, root_window):
-    # ===== GUI - Window Initialization =====
     slip = tk.Toplevel()
     slip.title("Keno Slip")
     slip.state('zoomed')
     
-    # Establish backend engines
     player = Player(initial_balance)
     game = KenoGame()
 
-    # ===== GUI - Tkinter Variable Trackers =====
+    # Trackers
     playerMoney_var = tk.IntVar(value=int(player.balance))
     currentWager_var = tk.IntVar(value=0) 
     targetSpots_var = tk.IntVar(value=0)  
     multiplier_var = tk.BooleanVar(value=False)
-    status_var = tk.StringVar(value="Select 1 - 10 numbers to play") # Text mirrors reference layout
+    status_var = tk.StringVar(value="Select 1 - 10 numbers to play")
     
     selected_numbers = []
     button_dict = {}
 
-    # =========================================================================
-    # PARTITIONING FRAME STRUCTURE (STAKE-INSPIRED PROPORTIONS)
-    # =========================================================================
-    # Left Master Frame: Fixed tight layout column for betting settings
-    frame_LeftMaster = tk.Frame(slip, width=320, padx=25, pady=25)
-    frame_LeftMaster.pack(side="left", fill="y") # Fills vertically, stays tight horizontally
-    frame_LeftMaster.pack_propagate(False) # Prevents frame from shrinking down to button size
+    # Uniform Styling
+    btn_font = ("Arial", 11, "bold")
+    lbl_font = ("Arial", 11, "bold")
+    sub_font = ("Arial", 9)
 
-    # Right Master Frame: Expands completely to occupy widescreen space
-    frame_RightMaster = tk.Frame(slip, padx=25, pady=25)
-    frame_RightMaster.pack(side="right", fill="both", expand=True)
+    # Master Frames
+    frame_Left = tk.Frame(slip, width=380, padx=20, pady=20)
+    frame_Left.pack(side="left", fill="y")
+    frame_Left.pack_propagate(False) 
 
-    # ===== GUI - LEFT SIDE: Header & Wallet =====
-    frame_TopInfo = tk.Frame(frame_LeftMaster, pady=10)
-    frame_TopInfo.pack(anchor="w")
-    
-    tk.Label(frame_TopInfo, text="Balance: $", font=("Arial", 14, "bold")).pack(side="left")
-    tk.Label(frame_TopInfo, textvariable=playerMoney_var, font=("Arial", 14, "bold"), fg="green").pack(side="left")
+    frame_Right = tk.Frame(slip, padx=20, pady=20)
+    frame_Right.pack(side="right", fill="both", expand=True)
 
-    # ===== GUI - LEFT SIDE: Step 1 (Wager Radio Buttons) =====
-    frame_WagerStep = tk.LabelFrame(frame_LeftMaster, text="1. Choose Wager Amount", font=("Arial", 10, "bold"), padx=10, pady=10)
-    frame_WagerStep.pack(fill="x", pady=10)
-    
-    for val in [1, 2, 3, 5, 10]:
-        tk.Radiobutton(frame_WagerStep, text=f"${val}", variable=currentWager_var, value=val).pack(anchor="w", pady=2)
+    # Header
+    frame_TopInfo = tk.Frame(frame_Left, pady=5)
+    frame_TopInfo.pack(anchor="w", fill="x")
+    tk.Label(frame_TopInfo, text="Balance: $", font=("Arial", 16, "bold")).pack(side="left")
+    tk.Label(frame_TopInfo, textvariable=playerMoney_var, font=("Arial", 16, "bold"), fg="green").pack(side="left")
 
-    # ===== GUI - LEFT SIDE: Step 2 (Spots Radio Buttons) =====
-    frame_SpotsStep = tk.LabelFrame(frame_LeftMaster, text="2. Choose Spots to Play (1-10)", font=("Arial", 10, "bold"), padx=10, pady=10)
-    frame_SpotsStep.pack(fill="x", pady=10)
-    
+    # 1. Wager (Standard Radiobuttons)
+    f_wager = tk.LabelFrame(frame_Left, text="1. Choose Wager Amount", font=lbl_font, padx=5, pady=5)
+    f_wager.pack(fill="x", pady=10)
+    tk.Label(f_wager, text="Play $1 to win base prizes.\nDouble prizes for $2, triple for $3.", justify="left", font=sub_font).pack(anchor="w")
+    f_w_grid = tk.Frame(f_wager)
+    f_w_grid.pack(pady=5, anchor="w")
+    for i, w in enumerate([1, 2, 3, 5, 10]):
+        tk.Radiobutton(f_w_grid, text=f"${w}", variable=currentWager_var, value=w, font=btn_font).grid(row=0, column=i, padx=5, pady=2)
+
+    # 2. Spots (Standard Radiobuttons)
     def reset_board_on_change():
         selected_numbers.clear()
-        for btn in button_dict.values():
-            btn.config(bg="SystemButtonFace", fg="black")
+        for b in button_dict.values(): b.config(bg="SystemButtonFace", fg="black")
         status_var.set("Select 1 - 10 numbers to play")
 
-    # Grouped tightly inside the frame column container
-    frame_SpotsGrid = tk.Frame(frame_SpotsStep)
-    frame_SpotsGrid.pack(anchor="w")
-    for val in range(1, 11):
-        r, c = divmod(val - 1, 5)
-        tk.Radiobutton(frame_SpotsGrid, text=str(val), variable=targetSpots_var, value=val, command=reset_board_on_change).grid(row=r, column=c, padx=4, pady=2, sticky="w")
+    f_spots = tk.LabelFrame(frame_Left, text="2. Choose Spots to Play (1-10)", font=lbl_font, padx=5, pady=5)
+    f_spots.pack(fill="x", pady=10)
+    tk.Label(f_spots, text="How many Spots you play and match\ndetermines how much you win.", justify="left", font=sub_font).pack(anchor="w")
+    f_s_grid = tk.Frame(f_spots)
+    f_s_grid.pack(pady=5, anchor="w")
+    for i in range(1, 11):
+        tk.Radiobutton(f_s_grid, text=str(i), variable=targetSpots_var, value=i, command=reset_board_on_change, font=btn_font).grid(row=(i-1)//5, column=(i-1)%5, padx=5, pady=2, sticky="w")
 
-    # ===== GUI - LEFT SIDE: Step 4 (Multiplier Checkbutton) =====
-    frame_MultiStep = tk.LabelFrame(frame_LeftMaster, text="4. Add Multiplier Option?", font=("Arial", 10, "bold"), padx=10, pady=10)
-    frame_MultiStep.pack(fill="x", pady=10)
-    tk.Checkbutton(frame_MultiStep, text="Yes, double ticket price", variable=multiplier_var).pack(anchor="w")
+    # 4. Multiplier
+    f_multi = tk.LabelFrame(frame_Left, text="4. Add Multiplier Option?", font=lbl_font, padx=5, pady=5)
+    f_multi.pack(fill="x", pady=10)
+    tk.Label(f_multi, text="Add Multiplier to increase prizes up to 10X!\nMultiplier doubles base ticket cost.", justify="left", font=sub_font).pack(anchor="w")
+    tk.Checkbutton(f_multi, text="YES", variable=multiplier_var, font=btn_font).pack(anchor="w", pady=5)
 
-    # ===== GUI - LEFT SIDE: Step 3 Quick Pick Options (Sized bigger like your image) =====
-    def quick_pick_action():
-        target = targetSpots_var.get()
-        if target == 0:
-            messagebox.showwarning("Step 2 Missing", "Select target spots before picking random numbers.")
-            return
+    # Quick Pick
+    def quick_pick():
+        t = targetSpots_var.get()
+        if t == 0: return messagebox.showwarning("Missing Step", "Select target spots first.")
         selected_numbers.clear()
-        for btn in button_dict.values():
-            btn.config(bg="SystemButtonFace", fg="black")
-        
-        for n in game.quick_pick(target):
+        for b in button_dict.values(): b.config(bg="SystemButtonFace", fg="black")
+        for n in game.quick_pick(t):
             selected_numbers.append(n)
             button_dict[n].config(bg="lightblue", fg="black")
 
-    tk.Button(frame_LeftMaster, text="Random Pick", command=quick_pick_action, font=("Arial", 11), height=2).pack(fill="x", pady=(15, 5))
+    tk.Button(frame_Left, text="Quick Pick (Random)", command=quick_pick, font=btn_font, height=2).pack(fill="x", pady=(15,5))
 
-    # ===== GUI - LEFT SIDE: Step 5 (Submit Ticket Trigger Button) =====
+    # Submit
     def execute_draw():
-        wager = currentWager_var.get()
-        target_spots = targetSpots_var.get()
-        use_multi = multiplier_var.get()
-        marked_count = len(selected_numbers)
-
-        if wager == 0 or target_spots == 0 or marked_count != target_spots:
-            messagebox.showerror("Invalid Ticket", "Ticket Rejected: Make sure you chose a wager, your target spots, and marked the matching amount of numbers.")
-            return
-
-        round_wager = (wager * 2) if use_multi else wager
-        if round_wager > playerMoney_var.get():
-            messagebox.showerror("Invalid Ticket", "Ticket Rejected: Insufficient balance for this bet.")
-            return
-
-        winning_numbers = game.draw_winning_numbers()
+        w, t, u = currentWager_var.get(), targetSpots_var.get(), multiplier_var.get()
+        if w == 0 or t == 0 or len(selected_numbers) != t: 
+            return messagebox.showerror("Error", "Complete all steps and mark numbers.")
+        cost = (w * 2) if u else w
+        if cost > playerMoney_var.get(): 
+            return messagebox.showerror("Error", "Insufficient balance.")
         
+        win_nums = game.draw_winning_numbers()
         for n, b in button_dict.items():
-            if n in winning_numbers and n in selected_numbers:
-                b.config(bg="gold", fg="black") 
-            elif n in winning_numbers:
-                b.config(bg="red", fg="white")   
-            elif n in selected_numbers:
-                b.config(bg="lightblue", fg="black") 
-            else:
-                b.config(bg="SystemButtonFace", fg="black")
+            if n in win_nums and n in selected_numbers: b.config(bg="gold", fg="black")
+            elif n in win_nums: b.config(bg="red", fg="white")
+            elif n in selected_numbers: b.config(bg="lightblue", fg="black")
+            else: b.config(bg="SystemButtonFace", fg="black")
 
-        matched_count = len(set(selected_numbers).intersection(set(winning_numbers)))
-        round_payout, applied_multi = game.calculate_payout(wager, target_spots, matched_count, use_multi)
-        
-        player.record_game(round_wager, round_payout)
+        matches = len(set(selected_numbers) & set(win_nums))
+        payout, m = game.calculate_payout(w, t, matches, u)
+        player.record_game(cost, payout)
         playerMoney_var.set(int(player.balance))
         
-        if round_payout > 0:
-            msg = f"Matched {matched_count}! Won ${round_payout:.2f}"
-            if use_multi:
-                msg += f" ({applied_multi}X Multiplier)"
-            status_var.set(msg)
-        else:
-            status_var.set(f"Matched {matched_count}. No payout this round.")
+        msg = f"Matched {matches}! Won ${payout:.2f}" + (f" ({m}X Multiplier)" if u else "") if payout > 0 else f"Matched {matches}. No payout."
+        status_var.set(msg)
 
-    tk.Button(frame_LeftMaster, text="SUBMIT TICKET", font=("Arial", 12, "bold"), bg="green", fg="white", height=2, command=execute_draw).pack(fill="x", side="bottom", pady=10)
+    tk.Button(frame_Left, text="SUBMIT TICKET", font=("Arial", 12, "bold"), bg="green", fg="white", height=2, command=execute_draw).pack(fill="x", side="bottom", pady=10)
 
-    # ===== GUI - RIGHT SIDE: Giant Keno Matrix Grid Frame =====
-    frame_GridStep = tk.LabelFrame(frame_RightMaster, text="3. Select Numbers", font=("Arial", 11, "bold"), padx=20, pady=20)
-    frame_GridStep.pack(fill="both", expand=True)
+    # 3. Keno Grid (Right Side)
+    f_grid = tk.LabelFrame(frame_Right, text="3. Select Numbers", font=("Arial", 12, "bold"), padx=10, pady=10)
+    f_grid.pack(fill="both", expand=True)
 
-    def toggle_number(num):
-        target = targetSpots_var.get()
-        if target == 0:
-            messagebox.showwarning("Step 2 Missing", "Please select your target spots in Step 2 first.")
-            return
-            
-        if num in selected_numbers:
-            selected_numbers.remove(num)
-            button_dict[num].config(bg="SystemButtonFace", fg="black")
-        elif len(selected_numbers) < target:
-            selected_numbers.append(num)
-            button_dict[num].config(bg="lightblue", fg="black")
-        else:
-            messagebox.showwarning("Limit Reached", f"You can only select {target} numbers.")
+    def toggle_number(n):
+        t = targetSpots_var.get()
+        if t == 0: return messagebox.showwarning("Missing Step", "Select target spots first.")
+        if n in selected_numbers:
+            selected_numbers.remove(n)
+            button_dict[n].config(bg="SystemButtonFace", fg="black")
+        elif len(selected_numbers) < t:
+            selected_numbers.append(n)
+            button_dict[n].config(bg="lightblue", fg="black")
 
-    # Frame to tightly group center numbers matrix grid layout
-    frame_Numbers = tk.Frame(frame_GridStep)
-    frame_Numbers.pack(expand=True, pady=(0, 20))
+    f_matrix = tk.Frame(f_grid)
+    f_matrix.pack(fill="both", expand=True, pady=(0, 10))
     
+    # Configure weights so the grid completely fills the frame dynamically
+    for r in range(8): f_matrix.rowconfigure(r, weight=1)
+    for c in range(10): f_matrix.columnconfigure(c, weight=1)
+
     for i in range(80):
-        num = i + 1
-        r, c = divmod(i, 10)
-        # Sized up to look blocky and massive exactly like the stake reference screenshot
-        btn = tk.Button(frame_Numbers, text=str(num), width=6, height=3, font=("Arial", 11, "bold"))
-        btn.config(command=lambda n=num: toggle_number(n))
-        btn.grid(row=r, column=c, padx=4, pady=4)
-        button_dict[num] = btn
+        n = i + 1
+        btn = tk.Button(f_matrix, text=str(n), font=btn_font, command=lambda val=n: toggle_number(val))
+        btn.grid(row=i//10, column=i%10, sticky="nsew", padx=2, pady=2)
+        button_dict[n] = btn
 
-    # ===== GUI - RIGHT SIDE: Large Wide Multi-Purpose Notification Strip =====
-    lbl_StatusStrip = tk.Label(frame_GridStep, textvariable=status_var, font=("Arial", 12, "bold"), bg="#E0E0E0", height=2, relief="sunken")
-    lbl_StatusStrip.pack(fill="x", side="bottom", pady=5)
+    tk.Label(f_grid, textvariable=status_var, font=("Arial", 12, "bold"), bg="#E0E0E0", height=2, relief="sunken").pack(fill="x", side="bottom")
 
-    # ===== DESTRUCTION CLOSURE PROTOCOLS =====
-    def stat_print():
+    # RESTORED DESTRUCTION CLOSURE PROTOCOLS 
+    def on_close():
         print("\n___________________________________")
         print("          FINAL SESSION STATS")
         print("___________________________________")
@@ -454,15 +465,13 @@ def open_slip_window(initial_balance, root_window):
         slip.destroy()
         root_window.destroy()
 
-    slip.protocol("WM_DELETE_WINDOW", stat_print)
+    slip.protocol("WM_DELETE_WINDOW", on_close)
 
 def run_Keno_gui():
-    start_bal = float(input("\nEnter starting balance for GUI: $") or 100)
     root = tk.Tk()
     root.withdraw()
-    open_slip_window(start_bal, root)
+    open_slip_window(float(input("\nEnter starting balance for GUI: $") or 100), root)
     root.mainloop()
 
 if __name__ == "__main__":
-    #run_Keno()
     run_Keno_gui()
