@@ -35,6 +35,9 @@ class CasinoApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Wentworth Casino Simulator")
+
+        # Exit application force kill
+        self.protocol("WM_DELETE_WINDOW", self.force_quit)
         
         # Session state variables
         self.current_user = None
@@ -48,6 +51,10 @@ class CasinoApp(tk.Tk):
         
         # Launch directly into the login screen
         self.switch_frame(LoginFrame)
+
+    def force_quit(self):
+        self.destroy()
+        sys.exit(0)
 
     # Destroys the current frame, resizes the master window, and packs the new frame.
     def switch_frame(self, frame_class, *args, **kwargs):
@@ -249,19 +256,19 @@ class PlayerHubFrame(ttk.Frame):
     def create_gui(self):
         # Welcome Header
         welcome_frame = ttk.Frame(self)
-        welcome_frame.pack(fill=tk.X, pady=(0, 20))
+        welcome_frame.pack(fill=tk.X, pady=(30, 10))
 
-        ttk.Label(welcome_frame, text=f"Welcome {self.master.current_user}!", font=("Arial", 18, "bold")).pack()
-        ttk.Label(welcome_frame, text="Select a game below", font=("Arial", 12)).pack()
+        ttk.Label(welcome_frame, text=f"Welcome {self.master.current_user}!", font=("Arial", 28, "bold")).pack()
+        ttk.Label(welcome_frame, text="Enter a game room below", font=("Arial", 16)).pack(pady=5)
 
         # Balance display
         balance_frame = ttk.Frame(self)
-        balance_frame.pack(fill=tk.X, pady=(0, 15))
-        ttk.Label(balance_frame, text=f"Current Balance: ${self.master.user_balance:,.2f}", font=("Arial", 16, "bold")).pack()
+        balance_frame.pack(fill=tk.X, pady=(0, 20))
+        ttk.Label(balance_frame, text=f"Current Balance: ${self.master.user_balance:,.2f}", font=("Arial", 22, "bold")).pack()
 
-        # Games Grid
-        games_frame = ttk.LabelFrame(self, text="Games", padding=15)
-        games_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+        # Games Grid (Centered)
+        games_frame = ttk.Frame(self)
+        games_frame.pack(expand=True)
 
         btn_row = 0
         btn_col = 0
@@ -269,7 +276,7 @@ class PlayerHubFrame(ttk.Frame):
         for game_name, img_path in image_paths.items():
             try:
                 original = Image.open(img_path)
-                resized = original.resize((64, 64))
+                resized = original.resize((100, 100)) # Increased icon size
                 photo = ImageTk.PhotoImage(resized)
 
                 btn = ttk.Button(
@@ -280,21 +287,24 @@ class PlayerHubFrame(ttk.Frame):
                     command=lambda g=game_name: self.open_game(g)
                 )
                 btn.image = photo 
-                btn.grid(row=btn_row, column=btn_col, padx=15, pady=12, ipadx=10, ipady=8)
+                # Increased padding to space buttons out and make them larger
+                btn.grid(row=btn_row, column=btn_col, padx=25, pady=25, ipadx=15, ipady=10)
 
-                # Button Grid: 3 row x 2 column
+                # Button Grid: 2 rows x 3 columns for better centered spacing
                 btn_col += 1
-                if btn_col > 1:
+                if btn_col > 2:
                     btn_col = 0
                     btn_row += 1
 
             except FileNotFoundError:
-                print(f"Warning: Icon missing for {game_name}: {img_path}")
-                # Fallback text button if image fails
-                ttk.Button(games_frame, text=game_name, command=lambda g=game_name: self.open_game(g)).grid(row=btn_row, column=btn_col, padx=15, pady=12)
+                ttk.Button(games_frame, text=game_name, command=lambda g=game_name: self.open_game(g)).grid(row=btn_row, column=btn_col, padx=25, pady=25, ipadx=15, ipady=10)
 
-        # Logout Button
-        ttk.Button(self, text="Logout", command=self.logout).pack(side="bottom", pady=20)
+        # Bottom Actions
+        action_frame = ttk.Frame(self)
+        action_frame.pack(side="bottom", pady=40)
+        
+        ttk.Button(action_frame, text="Enter Lounge", command=self.open_lounge).pack(side="left", padx=10)
+        ttk.Button(action_frame, text="Logout", command=self.logout).pack(side="left", padx=10)
 
     def open_game(self, game_name: str):
         """Route to the correct game frame"""
@@ -302,34 +312,25 @@ class PlayerHubFrame(ttk.Frame):
             try:
                 from Games.Keno.Keno import KenoGameFrame
             except ImportError:
-                messagebox.showinfo("Error", "Keno file not found.")
+                from Keno import KenoGameFrame
             self.master.switch_frame(KenoGameFrame)
         elif game_name == "Slots":
             try:
                 from Games.Slots.Slots import SlotsGameFrame
-                self.master.switch_frame(SlotsGameFrame)
             except ImportError:
-                messagebox.showinfo("Error", "Slots file not found.")
+                from Slots import SlotsGameFrame
+            self.master.switch_frame(SlotsGameFrame)
         elif game_name == "Roulette":
             try:
                 from Games.Roulette.Roulette import RouletteGameFrame
             except ImportError:
-                messagebox.showinfo("Error", "Roulette file not found.")
+                from Roulette import RouletteGameFrame
             self.master.switch_frame(RouletteGameFrame)
-        elif game_name == "Bingo":
-            try:
-                from Games.Bingo.Bingo import BingoGameFrame
-            except ImportError:
-                messagebox.showinfo("Error", "Bingo file not found.")
-            self.master.switch_frame(BingoGameFrame)
-        elif game_name == "Kla-Klok":
-            try:
-                from Games.Kla_Klok.Kla_Klok import KlaKlokGameFrame
-            except ImportError:
-                messagebox.showinfo("Error", "Kla-Klok file not found.")
-            self.master.switch_frame(KlaKlokGameFrame)
         else:
             messagebox.showinfo("Coming Soon", f"{game_name} is not implemented yet.")
+
+    def open_lounge(self):
+        self.master.switch_frame(LoungeFrame)
 
     def logout(self):
         # Sync to cache before logging out
@@ -340,6 +341,54 @@ class PlayerHubFrame(ttk.Frame):
         self.master.user_balance = 0.0
         self.master.switch_frame(LoginFrame)
 
+#____________________________________________________________________________________________________
+# SECTION 5.5: THE LOUNGE
+
+class LoungeFrame(tk.Frame):
+    target_state = 'zoomed'
+
+    def __init__(self, master):
+        super().__init__(master)
+        self.master = master
+        
+        # Creates a temporary memory set if it doesn't exist yet for this runtime
+        if not hasattr(self.master, 'transient_cheaters'):
+            self.master.transient_cheaters = set()
+            
+        self.create_gui()
+
+    def create_gui(self):
+        tk.Label(self, text="The Casino Lounge", font=("Arial", 36, "bold"), fg="gold").pack(pady=(100, 20))
+        
+        self.btn_frame = tk.Frame(self)
+        self.btn_frame.pack(pady=40)
+
+        self.sit_btn = tk.Button(self.btn_frame, text="Sit", font=("Arial", 12), width=25, height=2, command=self.sit)
+        self.sit_btn.pack(pady=10)
+        
+        # Created but intentionally not packed yet
+        self.drink_btn = tk.Button(self.btn_frame, text="Order a drink", font=("Arial", 12), width=25, height=2, command=self.order_drink)
+        
+        tk.Button(self.btn_frame, text="Confess to Cheating", font=("Arial", 12), width=25, height=2, fg="red", command=self.confess).pack(pady=10)
+        
+        tk.Button(self, text="← Leave Lounge", font=("Arial", 12, "bold"), bg="#ffcccc", width=20, height=2, command=self.leave).pack(pady=50)
+
+    def sit(self):
+        # Injects the drink button into the UI directly underneath the sit button
+        self.drink_btn.pack(after=self.sit_btn, pady=10)
+        messagebox.showinfo("Lounge", "You sit down at a booth.")
+
+    def order_drink(self):
+        messagebox.showinfo("Lounge", "The bartender nods and slides you a drink.")
+
+    def confess(self):
+        confirm = messagebox.askyesno("Confession", "Are you sure you want to loudly confess to counting cards?")
+        if confirm:
+            self.master.transient_cheaters.add(self.master.current_user)
+            messagebox.showwarning("Busted", "The pit boss overhears you...\n\nYour account has been flagged on the Admin Watchlist!")
+
+    def leave(self):
+        self.master.switch_frame(PlayerHubFrame)
 #____________________________________________________________________________________________________
 # SECTION 6: ADMIN HUB VIEW
 
@@ -596,9 +645,16 @@ class AdminHubFrame(tk.Frame):
                     continue
             conn.close()
             
+            # Populate real database cheaters
             for row in sorted(cheaters, key=lambda x: x[2], reverse=True):
                 formatted_row = (row[0], row[1], f"{row[2]:.2f}%", row[3])
                 self.cheater_tree.insert("", "end", values=formatted_row)
+                
+            # Populate temporary Lounge cheaters
+            if hasattr(self.master, 'transient_cheaters'):
+                for cheater in self.master.transient_cheaters:
+                    self.cheater_tree.insert("", "end", values=(cheater, "Lounge", "100.00%", ""))
+                    
         except sqlite3.OperationalError as e:
             print(f"Database Error: {e}")
 

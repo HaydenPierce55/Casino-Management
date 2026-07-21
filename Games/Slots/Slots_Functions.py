@@ -88,6 +88,6 @@ def symbolCheck(symbol1, symbol2, symbol3):
     elif multiplier == 1:
         pass
     else:
-        print("\n\nTough luck, chuddy! No matches! :(")
+        print("\n\nNo matches! :(")
 
     return multiplier

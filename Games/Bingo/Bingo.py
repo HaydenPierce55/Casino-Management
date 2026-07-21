@@ -2,12 +2,11 @@ import random
 import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
-import playsound3  # Uncomment if you want sound
-
-#from Games.Bingo.Bingo_Functions import symbols  # Keep any shared imports if needed
+import playsound3
+import os
 
 class Player:
-    """Local stat tracker (same as Slots)"""
+    """Local stat tracker integrated with the casino hub"""
     def __init__(self, balance):
         self.balance = balance
         self.stats = {
@@ -17,14 +16,15 @@ class Player:
         }
         self.history = []
 
-    def record_game(self, round_wager, round_payout):
+    def record_round(self, round_wager, round_payout, outcome="Loss"):
         net = round_payout - round_wager
         self.balance += net
         if self.balance <= 0:
             self.stats['ruin_point'] = True
         if self.balance > self.stats['peak_balance']:
             self.stats['peak_balance'] = self.balance
-        if round_payout > round_wager:
+            
+        if outcome == "Win":
             self.stats['total_player_wins'] += 1
         else:
             self.stats['total_casino_wins'] += 1
@@ -35,9 +35,11 @@ class Player:
         self.stats['total_net_profit'] += net
 
         self.history.append({
-            'round_wager': round_wager, 'round_payout': round_payout,
-            'round_net_profit': net, 'round_end_balance': self.balance,
-            'round_outcome': "Win" if round_payout > round_wager else "Loss"
+            'round_wager': round_wager, 
+            'round_payout': round_payout,
+            'round_net_profit': net, 
+            'round_end_balance': self.balance,
+            'round_outcome': outcome
         })
 
 
@@ -88,7 +90,7 @@ class BingoGameFrame(tk.Frame):
         self.cpu_status_label.grid(row=3, column=0, pady=2)
 
         # Bingo Header
-        ttk.Label(self, text="B     I     N     G     O", 
+        ttk.Label(self, text="B        I        N        G        O", 
                   font=("Arial", 28, "bold"), foreground="red").grid(row=4, column=0, pady=10)
 
         # Player Board
@@ -112,10 +114,11 @@ class BingoGameFrame(tk.Frame):
 
         # Return Button
         ttk.Button(self, text="← Return to Hub", 
-                   command=self.return_to_hub).grid(row=7, column=0, pady=20)
+                   command=self.return_to_hub).grid(row=7, column=0, pady=7)
 
     def create_player_board(self):
-        """Create the 5x5 player bingo board"""
+        """Create the 5x5 player bingo board with range labels underneath"""
+        col_ranges = ["1-15", "16-30", "31-45", "46-60", "61-75"]
         col_nums = [random.sample(range(1 + i*15, 16 + i*15), 5) for i in range(5)]
         self.grid_buttons = [[None for _ in range(5)] for _ in range(5)]
 
@@ -128,23 +131,27 @@ class BingoGameFrame(tk.Frame):
                 btn.grid(row=r, column=c, padx=3, pady=3)
                 self.grid_buttons[r][c] = btn
 
+        # Add the range indicator row at the bottom
+        for c, text_range in enumerate(col_ranges):
+            lbl = ttk.Label(self.buttonframe, text=text_range, font=('Arial', 11, 'bold'), 
+                            anchor="center", justify="center")
+            lbl.grid(row=5, column=c, padx=3, pady=(5, 0), sticky="nsew")
+
     def toggle_mark(self, button):
         """Toggle mark on player board"""
-        if button.cget("bg") == "red":
+        if (button.cget("bg") == "red"):
             button.config(bg="SystemButtonFace")
         else:
             button.config(bg="red")
 
     def start_new_round(self):
+        if self.game_active:
+            messagebox.showwarning("Round in Progress", "You must finish the current round before starting a new one.")
+            return
+
         if self.player.balance < self.BUY_IN_AMOUNT:
             messagebox.showerror("Insufficient Funds", "You don't have enough money!")
             return
-
-        # Record wager
-        self.player.record_game(self.BUY_IN_AMOUNT, 0)
-        self.player_money.set(int(self.player.balance))
-        if hasattr(self.master, 'user_balance'):
-            self.master.user_balance = self.player.balance
 
         self.game_active = True
         self.generated_numbers.clear()
@@ -155,29 +162,43 @@ class BingoGameFrame(tk.Frame):
         self.generate_cpu_board()
 
     def generate_number(self):
-        if not self.game_active:
+        if (not self.game_active):
             messagebox.showwarning("Inactive Round", "Start a new round first!")
             return
 
         while True:
             num = random.randint(1, 75)
-            if num not in self.generated_numbers:
+            if (num not in self.generated_numbers):
                 self.generated_numbers.add(num)
                 break
 
-        self.result_label.config(text=f"Result: {num}")
+        if (num >= 1 and num <= 15):
+            self.result_label.config(text=f"Result: B-{num}")
+        elif(num >= 16 and num <= 30):
+            self.result_label.config(text=f"Result: I-{num}")
+        elif(num >= 31 and num <= 45): 
+            self.result_label.config(text=f"Result: N-{num}")
+        elif(num >= 46 and num <= 60):
+            self.result_label.config(text=f"Result: G-{num}")
+        elif(num >= 61 and num <= 75):
+            self.result_label.config(text=f"Result: O-{num}")
+        else:
+            self.result_label.config(text=f"Result: {num}")
 
         # Update CPU board
         for r in range(5):
             for c in range(5):
-                if self.cpu_board[r][c] == num:
+                if (self.cpu_board[r][c] == num):
                     self.cpu_marked[r][c] = True
-
         total_cpu_marked = sum(row.count(True) for row in self.cpu_marked) - 1  # -1 for FREE
         self.cpu_status_label.config(text=f"CPU has marked {total_cpu_marked} spaces", foreground="orange")
 
-        if self.check_cpu_win():
+        if (self.check_cpu_win()):
             self.game_active = False
+            self.player.record_round(round_wager=self.BUY_IN_AMOUNT, round_payout=0, outcome="House Win")
+            self.player_money.set(int(self.player.balance))
+            if (hasattr(self.master, 'user_balance')):
+                self.master.user_balance = self.player.balance
             messagebox.showerror("House Wins!", "The CPU got Bingo first!")
 
     def generate_cpu_board(self):
@@ -194,7 +215,7 @@ class BingoGameFrame(tk.Frame):
             row_nums = []
             row_marks = []
             for col in range(5):
-                if row == 2 and col == 2:
+                if (row == 2 and col == 2):
                     row_nums.append("FREE")
                     row_marks.append(True)
                 else:
@@ -204,25 +225,24 @@ class BingoGameFrame(tk.Frame):
             self.cpu_marked.append(row_marks)
 
     def check_cpu_win(self):
-        # Rows, Columns, Diagonals
         for r in range(5):
-            if all(self.cpu_marked[r][c] for c in range(5)):
+            if (all(self.cpu_marked[r][c] for c in range(5))):
                 return True
         for c in range(5):
-            if all(self.cpu_marked[r][c] for r in range(5)):
+            if (all(self.cpu_marked[r][c] for r in range(5))):
                 return True
-        if all(self.cpu_marked[i][i] for i in range(5)):
+        if (all(self.cpu_marked[i][i] for i in range(5))):
             return True
-        if all(self.cpu_marked[i][4 - i] for i in range(5)):
+        if (all(self.cpu_marked[i][4 - i] for i in range(5))):
             return True
         return False
 
     def check_win_condition(self):
         def is_valid(r, c):
-            if r == 2 and c == 2:
+            if (r == 2 and c == 2):
                 return True
             btn = self.grid_buttons[r][c]
-            if btn.cget("bg") != "red":
+            if (btn.cget("bg") != "red"):
                 return False
             try:
                 num = int(btn.cget("text"))
@@ -232,59 +252,47 @@ class BingoGameFrame(tk.Frame):
 
         # Rows & Columns
         for i in range(5):
-            if all(is_valid(i, j) for j in range(5)):
+            if (all(is_valid(i, j) for j in range(5))):
                 return "win"
-            if all(is_valid(j, i) for j in range(5)):
+            if (all(is_valid(j, i) for j in range(5))):
                 return "win"
 
         # Diagonals
-        if all(is_valid(i, i) for i in range(5)):
+        if (all(is_valid(i, i) for i in range(5))):
             return "win"
-        if all(is_valid(i, 4 - i) for i in range(5)):
+        if (all(is_valid(i, 4 - i) for i in range(5))):
             return "win"
 
-        # Cheating check
-        for r in range(5):
-            for c in range(5):
-                if self.grid_buttons[r][c].cget("bg") == "red" and not (r == 2 and c == 2):
-                    try:
-                        num = int(self.grid_buttons[r][c].cget("text"))
-                        if num not in self.generated_numbers:
-                            return "cheated"
-                    except:
-                        pass
         return "incomplete"
 
     def show_message(self):
-        if not self.game_active:
+        if (not self.game_active):
             messagebox.showwarning("Inactive", "Start a new round first!")
             return
 
         result = self.check_win_condition()
 
-        if result == "win":
-            self.player.record_game(0, self.PRIZE_POOL)
+        if (result == "win"):
+            self.game_active = False
+            self.player.record_round(round_wager=self.BUY_IN_AMOUNT, round_payout=self.PRIZE_POOL, outcome="Win")
             self.player_money.set(int(self.player.balance))
-            if hasattr(self.master, 'user_balance'):
+            if (hasattr(self.master, 'user_balance')):
                 self.master.user_balance = self.player.balance
 
-            self.game_active = False
-            # playsound3.playsound('Bingo.mp3', block=False)  # Optional
+            try:
+                sound_path = os.path.join(os.path.dirname(__file__), 'Bingo.mp3')
+                playsound3.playsound(sound_path, block=False)
+            except Exception as e:
+                print(f"Could not play sound: {e}")
+                
             messagebox.showinfo("WINNER!", f"Jackpot! +${self.PRIZE_POOL}")
 
-        elif result == "cheated":
-            penalty = 100
-            self.player.record_game(0, -penalty)
-            self.player_money.set(int(self.player.balance))
-            if hasattr(self.master, 'user_balance'):
-                self.master.user_balance = self.player.balance
-            messagebox.showerror("Fraud!", f"False Bingo! -${penalty} penalty")
         else:
             messagebox.showwarning("Not Yet!", "You do not have a valid Bingo!")
 
     def return_to_hub(self):
         # Database Logging (same pattern as Slots)
-        if self.player.history:
+        if (self.player.history):
             try:
                 conn = sqlite3.connect("Casino_Data.db")
                 cursor = conn.cursor()
@@ -330,17 +338,3 @@ class BingoGameFrame(tk.Frame):
             self.master.return_to_hub()
         else:
             self.master.destroy()
-
-
-# Optional: Simulation for testing
-def simulate_bingo_rounds(rounds=50, starting_balance=1000):
-    player = Player(starting_balance)
-    for _ in range(rounds):
-        if player.balance < 50:
-            break
-        # Simulate a round
-        wager = 50
-        # 20% chance of winning for simulation
-        payout = 500 if random.random() < 0.20 else 0
-        player.record_game(wager, payout)
-    return player.stats

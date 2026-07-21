@@ -59,7 +59,7 @@ class RouletteGameFrame(tk.Frame):
 
         # Return to hub button
         return_button = tk.Button(self, text="← Return to Hub", width=15, height=2, command=self.on_closing)
-        return_button.place(x=1000, y=10, anchor="nw")
+        return_button.place(x=800, y=10, anchor="nw")
 
         login_button = tk.Button(self, text="Spin the wheel", width=30, height=4, command=lambda: self.spin_whell())
         login_button.place(x=24, y=10, anchor="nw")
@@ -195,12 +195,12 @@ class RouletteGameFrame(tk.Frame):
         print ("The ball landed on" , spin+1)
 
         #red
-        if (spin % 2 == 1 and self.betsPlaced[37] != 0):
+        if (spin % 2 == 0 and self.betsPlaced[37] != 0):
             print ("you won 2x")
             winnings += self.betsPlaced[37]*2
 
         #black
-        if (spin % 2 == 0 and self.betsPlaced[36] != 0 and spin != 36):
+        if (spin % 2 == 1 and self.betsPlaced[36] != 0 and spin != 36):
             print ("you won 2x")
             winnings += self.betsPlaced[36]*2
 
@@ -217,7 +217,11 @@ class RouletteGameFrame(tk.Frame):
         self.player.record_game(total_bet, winnings)
 
         self.label_amount.config(text="amount: 0")
-        self.label_spin.config(text="spin: " + str(spin+1))
+        if (spin == 36):
+            self.label_spin.config(text="spin: " + str("Green (0)"))
+        else:
+            self.label_spin.config(text="spin: " + str(spin+1))
+        
         self.label_winnings.config(text="winnings: " + str(winnings))
         self.label_balance.config(text="Wallet: $" + str(self.player.balance))
 

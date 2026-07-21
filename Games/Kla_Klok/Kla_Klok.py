@@ -1,9 +1,22 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
+from pathlib import Path
 import random
 import os
 import sqlite3
+
+DIR_SCRIPT = Path(__file__).parent.resolve()
+FIGURES_DIR = DIR_SCRIPT / "Kla_Klok_Figures"
+
+symbol_images = {
+    "Crab": FIGURES_DIR / "Crab.png",
+    "Fish": FIGURES_DIR / "Fish.png",
+    "Tiger": FIGURES_DIR / "Kla(Tiger).png",
+    "Gourd": FIGURES_DIR / "Klok(Gourd).png",
+    "Hen": FIGURES_DIR / "Moarn(Hen).png",
+    "Prawn": FIGURES_DIR / "Prawn.png"
+}
 
 class Player:
     """Shared Player stat tracker"""
@@ -61,19 +74,13 @@ class KlaKlokGameFrame(tk.Frame):
         self.status_var = tk.StringVar(value="Welcome to (ខ្លាឃ្លោក) Kla-Klok!")
         self.result_var = tk.StringVar(value="")
         self.dice_var = tk.StringVar(value="")
-        self.stats_var = tk.StringVar()
 
         # Game data
         self.symbols = ["Tiger", "Gourd", "Hen", "Fish", "Crab", "Prawn"]
         self.entries = {}
         self.photos = {}
 
-        # Dynamic paths
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        self.figures_dir = os.path.join(script_dir, "Kla-Klok figures")
-
         self.create_gui()
-        self.update_stats_display()
 
     def create_gui(self):
         # Title
@@ -105,11 +112,7 @@ class KlaKlokGameFrame(tk.Frame):
 
                 # Load image
                 try:
-                    img_path = os.path.join(self.figures_dir, 
-                        f"{symbol}.png" if symbol in ["Fish", "Crab", "Prawn"] 
-                        else f"Kla({symbol}).png" if symbol == "Tiger" 
-                        else f"Klok({symbol}).png" if symbol == "Gourd" 
-                        else f"Moarn({symbol}).png")
+                    img_path = symbol_images[symbol]
                     
                     pil_img = Image.open(img_path)
                     pil_img = pil_img.resize((120, 120))
@@ -127,6 +130,12 @@ class KlaKlokGameFrame(tk.Frame):
                 entry.pack(pady=5)
                 self.entries[symbol] = entry
 
+        # Round Result (Moved to Top Right)
+        result_frame = ttk.Frame(self)
+        result_frame.grid(row=3, column=1, rowspan=4, sticky="n", padx=40, pady=15)
+        ttk.Label(result_frame, textvariable=self.result_var, justify="left", 
+                  font=("Arial", 12)).pack(anchor="w")
+
         # Roll Button
         ttk.Button(self, text="ROLL DICE", command=self.roll_dice, 
                    style="Accent.TButton").grid(row=4, column=0, pady=15)
@@ -135,37 +144,10 @@ class KlaKlokGameFrame(tk.Frame):
         ttk.Label(self, text="Dice:", font=("Arial", 12, "bold")).grid(row=5, column=0)
         ttk.Label(self, textvariable=self.dice_var, font=("Arial", 16)).grid(row=6, column=0, pady=5)
 
-        # Round Result
-        ttk.Label(self, textvariable=self.result_var, justify="left", 
-                  font=("Arial", 11)).grid(row=7, column=0, pady=10, sticky="w", padx=40)
-
-        # Stats Display
-        stats_frame = ttk.LabelFrame(self, text="Session Stats", padding=10)
-        stats_frame.grid(row=8, column=0, pady=10, padx=20, sticky="ew")
-        ttk.Label(stats_frame, textvariable=self.stats_var, justify="left", 
-                  font=("Courier", 10)).pack()
-
         # Return Button
         ttk.Button(self, text="← Return to Hub", 
-                   command=self.return_to_hub).grid(row=9, column=0, pady=20)
+                   command=self.return_to_hub).grid(row=7, column=0, pady=30)
 
-    def update_stats_display(self):
-        played = self.player.stats['total_rounds_played']
-        wins = self.player.stats['total_player_wins']
-        win_rate = (wins / played * 100) if played > 0 else 0
-
-        self.stats_var.set(
-            f"Games Played : {played}\n"
-            f"Wins         : {wins}\n"
-            f"Losses       : {self.player.stats['total_casino_wins']}\n"
-            f"Win Rate     : {win_rate:.1f}%\n"
-            f"Total Bet    : ${self.player.stats['total_wagered']:.2f}\n"
-            f"Total Won    : ${self.player.stats['total_payout']:.2f}\n"
-            f"Net Profit   : ${self.player.stats['total_net_profit']:.2f}\n"
-            f"Peak Balance : ${self.player.stats['peak_balance']:.2f}\n"
-            f"Bankrupt     : {'Yes' if self.player.stats['ruin_point'] else 'No'}"
-        )
-        self.player_money.set(f"${self.player.balance:.2f}")
 
     def roll_dice(self):
         bets = {}
@@ -203,17 +185,20 @@ class KlaKlokGameFrame(tk.Frame):
                 profit = bet_amount * matches
                 returned = bet_amount + profit
                 total_won += returned
-                result_text += f"{symbol}: {matches} match(es) → +${profit}\n"
+                result_text += f"{symbol}: Bet ${bet_amount}, {matches} match(es) → ${returned} returned\n"
             else:
-                result_text += f"{symbol}: Lost ${bet_amount}\n"
+                result_text += f"{symbol}: Bet ${bet_amount}, Lost ${bet_amount}\n"
 
         # Record game
         self.player.record_game(total_bet, total_won)
 
-        # Update GUI
-        result_text += f"\nTotal Returned: ${total_won}\n"
-        result_text += f"Current Balance: ${self.player.balance:.2f}"
+        # Update GUI Results
+        result_text += f"\nWagered: ${total_bet}\n"
+        result_text += f"Payout: ${total_won}"
         self.result_var.set(result_text)
+
+        # Update Live Balance Display
+        self.player_money.set(f"${self.player.balance:.2f}")
 
         # Status
         latest = self.player.history[-1]
@@ -225,14 +210,26 @@ class KlaKlokGameFrame(tk.Frame):
         else:
             self.status_var.set(" Break-even!")
 
-        self.update_stats_display()
-
         # Clear entries
         for entry in self.entries.values():
             entry.delete(0, tk.END)
             entry.insert(0, "0")
 
     def return_to_hub(self):
+        # Print terminal stats for debugging
+        print("\n___________________________________")
+        print("    KLA-KLOK FINAL SESSION STATS")
+        print("___________________________________")
+        print(f"Final Balance:   ${self.player.balance:.2f}")
+        print(f"Peak Balance:    ${self.player.stats['peak_balance']:.2f}")
+        print(f"Rounds Played:   {self.player.stats['total_rounds_played']}")
+        print(f"Total Wagered:   ${self.player.stats['total_wagered']:.2f}")
+        print(f"Total Payout:    ${self.player.stats['total_payout']:.2f}")
+        
+        profit = self.player.stats['total_net_profit']
+        profit_str = f"${profit:.2f}" if profit >= 0 else f"-${abs(profit):.2f}"
+        print(f"Net Profit:      {profit_str}")
+
         # Database Logging
         if self.player.history:
             try:
@@ -258,7 +255,7 @@ class KlaKlokGameFrame(tk.Frame):
 
                 for rd in self.player.history:
                     cursor.execute("""
-                        INSERT INTO KLALOK_ROUNDS (
+                        INSERT INTO KLAKLOK_ROUNDS (
                             SESSION_ID, USERNAME, WAGER, PAYOUT, NET_PROFIT, END_BALANCE, OUTCOME
                         ) VALUES (?, ?, ?, ?, ?, ?, ?)
                     """, (
