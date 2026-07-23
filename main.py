@@ -854,38 +854,32 @@ class AdminHubFrame(tk.Frame):
         try:
             from Games.Keno.Keno import simulate_keno_rounds
         except ImportError:
-            try: from Keno import simulate_keno_rounds
-            except ImportError: simulate_keno_rounds = None
+            ImportError: simulate_keno_rounds = None
             
         try:
             from Games.Slots.Slots import simulate_slots_rounds
         except ImportError:
-            try: from Slots import simulate_slots_rounds
-            except ImportError: simulate_slots_rounds = None
+            ImportError: simulate_slots_rounds = None
             
         try:
             from Games.Roulette.Roulette import simulate_roulette_rounds
         except ImportError:
-            try: from Roulette import simulate_roulette_rounds
-            except ImportError: simulate_roulette_rounds = None
+            ImportError: simulate_roulette_rounds = None
 
         try:
             from Games.Bingo.Bingo import simulate_bingo_rounds
         except ImportError: 
-            try: from Bingo import simulate_bingo_rounds
-            except ImportError: simulate_bingo_rounds = None
+            ImportError: simulate_bingo_rounds = None
             
         try:
             from Games.Kla_Klok.Kla_Klok import simulate_klaklok_rounds
         except ImportError:
-            try: from Kla_Klok import simulate_klaklok_rounds
-            except ImportError: simulate_klaklok_rounds = None
+            ImportError: simulate_klaklok_rounds = None
             
         try:
             from Games.Ride_The_Bus.Ride_The_Bus import simulate_ride_the_bus_rounds
         except ImportError:
-            try: from Ride_The_Bus import simulate_ride_the_bus_rounds
-            except ImportError: simulate_ride_the_bus_rounds = None
+            ImportError: simulate_ride_the_bus_rounds = None
 
         # Round simulation
         try:
