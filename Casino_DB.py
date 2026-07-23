@@ -4,7 +4,7 @@ def initialize_database():
     database = sqlite3.connect("Casino_Data.db")
     cursor = database.cursor()
     
-    # 1. USERS TABLE
+    # Users table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS USERS (
         USERNAME TEXT PRIMARY KEY NOT NULL,
@@ -13,7 +13,7 @@ def initialize_database():
         BALANCE REAL NOT NULL
     )""")
     
-    # 2. SESSION STATS TABLE: Master ledger for final session metrics
+    # Session stats table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS SESSION_STATS (
         SESSION_ID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -28,7 +28,7 @@ def initialize_database():
         FOREIGN KEY(USERNAME) REFERENCES USERS(USERNAME)
     )""")
     
-# 3. GAME HISTORY TABLES
+# Game history stats
     games = ["KENO", "SLOTS", "ROULETTE", "BINGO", "KLAKLOK", "RIDETHEBUS"]
     
     for game in games:

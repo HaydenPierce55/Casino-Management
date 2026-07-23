@@ -5,6 +5,11 @@ import sqlite3
 import playsound3
 import os
 
+
+
+#____________________________________________________________________________________________________
+# SECTION 1: Player Class Definition
+
 class Player:
     """Local stat tracker integrated with the casino hub"""
     def __init__(self, balance):
@@ -15,6 +20,8 @@ class Player:
             'peak_balance': balance, 'ruin_point': False
         }
         self.history = []
+
+
 
     def record_round(self, round_wager, round_payout, outcome="Loss"):
         net = round_payout - round_wager
@@ -43,8 +50,16 @@ class Player:
         })
 
 
+
+
+
+#____________________________________________________________________________________________________
+# SECTION 2: Bingo Game Class Definiton
+
 class BingoGameFrame(tk.Frame):
     target_state = 'zoomed'
+
+
 
     def __init__(self, master):
         super().__init__(master)
@@ -67,6 +82,8 @@ class BingoGameFrame(tk.Frame):
         self.cpu_marked = []
 
         self.create_gui()
+
+
 
     def create_gui(self):
         # Title
@@ -103,18 +120,16 @@ class BingoGameFrame(tk.Frame):
         action_frame = ttk.Frame(self)
         action_frame.grid(row=6, column=0, pady=15)
 
-        ttk.Button(action_frame, text=f"Start New Round (${self.BUY_IN_AMOUNT})", 
-                   command=self.start_new_round).pack(side="left", padx=10)
+        ttk.Button(action_frame, text=f"Start New Round (${self.BUY_IN_AMOUNT})", command=self.start_new_round).pack(side="left", padx=10)
         
-        ttk.Button(action_frame, text="Call BINGO!", 
-                   command=self.show_message).pack(side="left", padx=10)
+        ttk.Button(action_frame, text="Call BINGO!", command=self.show_message).pack(side="left", padx=10)
         
-        ttk.Button(action_frame, text="Generate Number", 
-                   command=self.generate_number).pack(side="left", padx=10)
+        ttk.Button(action_frame, text="Generate Number", command=self.generate_number).pack(side="left", padx=10)
 
         # Return Button
-        ttk.Button(self, text="← Return to Hub", 
-                   command=self.return_to_hub).grid(row=7, column=0, pady=7)
+        ttk.Button(self, text="Return to Hub", command=self.return_to_hub).grid(row=7, column=0, pady=7)
+
+
 
     def create_player_board(self):
         """Create the 5x5 player bingo board with range labels underneath"""
@@ -137,12 +152,16 @@ class BingoGameFrame(tk.Frame):
                             anchor="center", justify="center")
             lbl.grid(row=5, column=c, padx=3, pady=(5, 0), sticky="nsew")
 
+
+
     def toggle_mark(self, button):
         """Toggle mark on player board"""
         if (button.cget("bg") == "red"):
             button.config(bg="SystemButtonFace")
         else:
             button.config(bg="red")
+
+
 
     def start_new_round(self):
         if self.game_active:
@@ -160,6 +179,8 @@ class BingoGameFrame(tk.Frame):
 
         self.create_player_board()          # Reset player board
         self.generate_cpu_board()
+
+
 
     def generate_number(self):
         if (not self.game_active):
@@ -185,7 +206,7 @@ class BingoGameFrame(tk.Frame):
         else:
             self.result_label.config(text=f"Result: {num}")
 
-        # Update CPU board
+        # Update CPU's board
         for r in range(5):
             for c in range(5):
                 if (self.cpu_board[r][c] == num):
@@ -195,11 +216,13 @@ class BingoGameFrame(tk.Frame):
 
         if (self.check_cpu_win()):
             self.game_active = False
-            self.player.record_round(round_wager=self.BUY_IN_AMOUNT, round_payout=0, outcome="House Win")
+            self.player.record_round(round_wager=self.BUY_IN_AMOUNT, round_payout=0, outcome="Loss")
             self.player_money.set(int(self.player.balance))
             if (hasattr(self.master, 'user_balance')):
                 self.master.user_balance = self.player.balance
             messagebox.showerror("House Wins!", "The CPU got Bingo first!")
+
+
 
     def generate_cpu_board(self):
         c1 = random.sample(range(1, 16), 5)
@@ -224,6 +247,8 @@ class BingoGameFrame(tk.Frame):
             self.cpu_board.append(row_nums)
             self.cpu_marked.append(row_marks)
 
+
+
     def check_cpu_win(self):
         for r in range(5):
             if (all(self.cpu_marked[r][c] for c in range(5))):
@@ -236,6 +261,8 @@ class BingoGameFrame(tk.Frame):
         if (all(self.cpu_marked[i][4 - i] for i in range(5))):
             return True
         return False
+
+
 
     def check_win_condition(self):
         def is_valid(r, c):
@@ -265,6 +292,8 @@ class BingoGameFrame(tk.Frame):
 
         return "incomplete"
 
+
+
     def show_message(self):
         if (not self.game_active):
             messagebox.showwarning("Inactive", "Start a new round first!")
@@ -289,6 +318,8 @@ class BingoGameFrame(tk.Frame):
 
         else:
             messagebox.showwarning("Not Yet!", "You do not have a valid Bingo!")
+            
+
 
     def return_to_hub(self):
         # Database Logging (same pattern as Slots)
@@ -338,3 +369,16 @@ class BingoGameFrame(tk.Frame):
             self.master.return_to_hub()
         else:
             self.master.destroy()
+
+
+
+def simulate_bingo_rounds(rounds=100, starting_balance=1000):
+    player = Player(starting_balance)
+    for _ in range(rounds):
+        wager = 50
+        if wager > player.balance: break
+        if random.random() < 0.15:
+            player.record_round(wager, 500, "Win")
+        else:
+            player.record_round(wager, 0, "Loss")
+    return player.stats, player.history

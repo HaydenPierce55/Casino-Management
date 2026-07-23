@@ -3,6 +3,10 @@ import tkinter as tk #new line
 from tkinter import messagebox #new line
 import sqlite3
 
+
+
+
+
 #____________________________________________________________________________________________________
 # SECTION 1: CONSTANTS
 
@@ -81,8 +85,8 @@ class Player:
 
 
 
-# SECTION 3: CORE GAME LOGIC
 #____________________________________________________________________________________________________
+# SECTION 3: CORE GAME LOGIC
 
 class KenoGame:
     def __init__(self):
@@ -122,8 +126,8 @@ class KenoGame:
 
 
 
-# SECTION 4: TERMINAL EXECUTION (Not needed when using section 6)
 #____________________________________________________________________________________________________
+# SECTION 4: TERMINAL EXECUTION (Not needed when using section 6)
 
 # Case for invalid user inputs
 def get_valid_input(prompt, cast_type, condition_func):
@@ -248,8 +252,8 @@ def run_Keno():
 
 
 
-# SECTION 5: HEADLESS SIMULATION BOT
 #____________________________________________________________________________________________________
+# SECTION 5: HEADLESS SIMULATION BOT
 
 def simulate_keno_rounds(rounds=100, starting_balance=1000):
     """
@@ -337,7 +341,7 @@ class KenoGameFrame(tk.Frame):
         frame_TopInfo = tk.Frame(frame_Left, pady=5)
         frame_TopInfo.pack(anchor="w", fill="x")
         
-        tk.Button(frame_TopInfo, text="← Return to Hub", bg="#ffcccc", font=("Arial", 10, "bold"), command=self.exit_game).pack(side="top", anchor="w", pady=(0, 15))
+        tk.Button(frame_TopInfo, text="Return to Hub", bg="#ffcccc", font=("Arial", 10, "bold"), command=self.exit_game).pack(side="top", anchor="w", pady=(0, 15))
         tk.Label(frame_TopInfo, text="Balance: $", font=("Arial", 16, "bold")).pack(side="left")
         tk.Label(frame_TopInfo, textvariable=self.playerMoney_var, font=("Arial", 16, "bold"), fg="green").pack(side="left")
 
@@ -391,6 +395,9 @@ class KenoGameFrame(tk.Frame):
             self.button_dict[n] = btn
 
         tk.Label(f_grid, textvariable=self.status_var, font=("Arial", 12, "bold"), bg="#E0E0E0", height=2, relief="sunken").pack(fill="x", side="bottom")
+
+
+
 
 
 #____________________________________________________________________________________________________

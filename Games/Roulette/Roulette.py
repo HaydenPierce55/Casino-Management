@@ -9,6 +9,11 @@ import sqlite3
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+
+
+#____________________________________________________________________________________________________
+# SECTION 1: Player Class Definition
+
 class Player:
     def __init__(self, balance):
         self.balance = balance
@@ -18,6 +23,8 @@ class Player:
             'peak_balance': balance, 'ruin_point': False
         }
         self.history = []
+
+
 
     def record_game(self, round_wager, round_payout):
         net = round_payout - round_wager
@@ -37,6 +44,13 @@ class Player:
             'round_net_profit': net, 'round_end_balance': self.balance,
             'round_outcome': "Win" if round_payout > round_wager else "Loss"
         })
+
+
+
+
+
+#____________________________________________________________________________________________________
+# SECTION 2: Roulette Game Class Definition
 
 class RouletteGameFrame(tk.Frame):
     target_state = 'zoomed'
@@ -58,13 +72,13 @@ class RouletteGameFrame(tk.Frame):
         self.wheel_images = []
 
         # Return to hub button
-        return_button = tk.Button(self, text="← Return to Hub", width=15, height=2, command=self.on_closing)
+        return_button = tk.Button(self, text="Return to Hub", bg="#ffcccc", width=15, height=2, command=self.on_closing)
         return_button.place(x=800, y=10, anchor="nw")
 
         login_button = tk.Button(self, text="Spin the wheel", width=30, height=4, command=lambda: self.spin_whell())
         login_button.place(x=24, y=10, anchor="nw")
 
-        # Load wheel images safely from this directory
+        # Load wheel images from this directory
         Wheel_paths = glob.glob(os.path.join(BASE_DIR, '*.png'))
 
         for index, image_path in enumerate(Wheel_paths):
@@ -113,29 +127,29 @@ class RouletteGameFrame(tk.Frame):
         button_n.place(x=550, y=10, anchor="nw")
 
         #current betting lable
-        self.label_bet = tk.Label(self, text="bet: " + str(self.current_betting + 1))
+        self.label_bet = tk.Label(self, text="bet: " + str(self.current_betting + 1), fg="black", font=("Arial", 11, "bold"))
         self.label_bet.place(x=450, y=60, anchor="nw")
 
-        self.label_amount = tk.Label(self, text="amount: " + str(self.betsPlaced[self.current_betting]))
-        self.label_amount.place(x=540, y=60, anchor="nw")
+        self.label_amount = tk.Label(self, text="amount: " + str(self.betsPlaced[self.current_betting]), fg="black", font=("Arial", 11, "bold"))
+        self.label_amount.place(x=550, y=60, anchor="nw")
 
         #post spin lables
-        self.label_spin = tk.Label(self, text="spin: " + str(self.current_betting + 1))
+        self.label_spin = tk.Label(self, text="spin: " + str(self.current_betting + 1), font=("Arial", 14, "bold"), bg="#4AB62C", fg="black")
         self.label_spin.place(x=20, y=400, anchor="nw")
 
-        self.label_winnings = tk.Label(self, text="winnings: " + str(self.betsPlaced[self.current_betting]))
+        self.label_winnings = tk.Label(self, text="winnings: " + str(self.betsPlaced[self.current_betting]), font=("Arial", 14, "bold"), bg="#4AB62C", fg="black")
         self.label_winnings.place(x=20, y=440, anchor="nw")
 
         # Live Balance label
-        self.label_balance = tk.Label(self, text="Wallet: $" + str(self.player.balance), bg="#4AB62C", fg="white", font=("Arial", 14, "bold"))
+        self.label_balance = tk.Label(self, text="Wallet: $" + str(self.player.balance), bg="#4AB62C", fg="black", font=("Arial", 21, "bold"))
         self.label_balance.place(x=20, y=100, anchor="nw")
 
         #instructions lable
-        label_info = tk.Label(self, text="Select a bet, then add or subtract from the bet with the + or -")
+        label_info = tk.Label(self, text="Select a bet, then add or subtract from the bet with the + or -", font=("Arial", 11, "bold"), bg="#4AB62C", fg="black")
         label_info.place(x=450, y=100, anchor="nw")
 
         #instructions lable
-        label_info_2 = tk.Label(self, text="When all bets are placed, spin the wheel. Red and black is x2, green and number is x36")
+        label_info_2 = tk.Label(self, text="When all bets are placed, spin the wheel. Red and black is x2, green and number is x36", font=("Arial", 11, "bold"), bg="#4AB62C", fg="black")
         label_info_2.place(x=450, y=120, anchor="nw")
 
         #bet buttons
@@ -167,6 +181,8 @@ class RouletteGameFrame(tk.Frame):
                 button_num.place(x=450 + 60*collom, y=210 + 35*row, anchor="nw")
 
                 num_list.pop(0)
+
+
 
     def spin_whell(self):
         total_bet = 0
@@ -229,6 +245,8 @@ class RouletteGameFrame(tk.Frame):
         for i in range(39):
             self.betsPlaced.append(0)
 
+
+
     def change_current_betting(self, x):
         self.current_betting = x
         self.label_bet['text'] = "bet: " + str(self.current_betting + 1)
@@ -241,10 +259,14 @@ class RouletteGameFrame(tk.Frame):
         elif (self.current_betting == 38):
             self.label_bet.config(text="bet: " + "green")
 
+
+
     def bet(self, x):
         self.betsPlaced[x] += 5
         print ("bet placed")
         self.label_amount.config(text="amount: " + str(self.betsPlaced[self.current_betting]))
+
+
 
     def bet_subtract(self, x):
         if(self.betsPlaced[x] != 0):
@@ -252,6 +274,9 @@ class RouletteGameFrame(tk.Frame):
             print ("bet placed")
             self.label_amount.config(text="amount: " + str(self.betsPlaced[self.current_betting]))
 
+
+
+    # anamation is not used in this current version (it doesn't look very good)
     def anamation(self):
         i = 0
         j = 0
@@ -269,6 +294,8 @@ class RouletteGameFrame(tk.Frame):
             if i < len(self.wheel_labels):
                 self.wheel_labels[i].place(x=20, y=150, anchor="nw")
             self.update()
+
+
 
     def on_closing(self):
         # Database Logging
@@ -310,6 +337,8 @@ class RouletteGameFrame(tk.Frame):
             self.master.return_to_hub()
         else:
             self.master.destroy()
+
+
 
 def simulate_roulette_rounds(rounds=100, starting_balance=1000):
     player = Player(starting_balance)

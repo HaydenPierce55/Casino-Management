@@ -6,6 +6,11 @@ import random
 import os
 import sqlite3
 
+
+
+#____________________________________________________________________________________________________
+# SECTION 1: ASSET MANAGEMENT & PATHS
+
 DIR_SCRIPT = Path(__file__).parent.resolve()
 FIGURES_DIR = DIR_SCRIPT / "Kla_Klok_Figures"
 
@@ -18,6 +23,13 @@ symbol_images = {
     "Prawn": FIGURES_DIR / "Prawn.png"
 }
 
+
+
+
+
+#____________________________________________________________________________________________________
+# SECTION 2: Player Class Definition
+
 class Player:
     """Shared Player stat tracker"""
     def __init__(self, balance):
@@ -28,6 +40,8 @@ class Player:
             'peak_balance': balance, 'ruin_point': False
         }
         self.history = []
+
+
 
     def record_game(self, round_wager, round_payout):
         round_net_profit = round_payout - round_wager
@@ -59,14 +73,22 @@ class Player:
         })
 
 
+
+
+
+#____________________________________________________________________________________________________
+# SECTION 3: Kla-Klok Game Frame Definition
+
 class KlaKlokGameFrame(tk.Frame):
     target_state = 'zoomed'
+
+
 
     def __init__(self, master):
         super().__init__(master)
         self.master = master
 
-        # Initialize player with main app balance
+        # Initialize player with the balances
         initial_balance = float(getattr(self.master, 'user_balance', 100))
         self.player = Player(initial_balance)
         self.player_money = tk.StringVar(value=f"${self.player.balance:.2f}")
@@ -81,6 +103,8 @@ class KlaKlokGameFrame(tk.Frame):
         self.photos = {}
 
         self.create_gui()
+
+
 
     def create_gui(self):
         # Title
@@ -110,7 +134,7 @@ class KlaKlokGameFrame(tk.Frame):
                 cell = ttk.Frame(board_frame, padding=10)
                 cell.grid(row=row_idx, column=col_idx, padx=15, pady=10)
 
-                # Load image
+                # image
                 try:
                     img_path = symbol_images[symbol]
                     
@@ -130,7 +154,7 @@ class KlaKlokGameFrame(tk.Frame):
                 entry.pack(pady=5)
                 self.entries[symbol] = entry
 
-        # Round Result (Moved to Top Right)
+        # Round Result 
         result_frame = ttk.Frame(self)
         result_frame.grid(row=3, column=1, rowspan=4, sticky="n", padx=40, pady=15)
         ttk.Label(result_frame, textvariable=self.result_var, justify="left", 
@@ -145,8 +169,8 @@ class KlaKlokGameFrame(tk.Frame):
         ttk.Label(self, textvariable=self.dice_var, font=("Arial", 16)).grid(row=6, column=0, pady=5)
 
         # Return Button
-        ttk.Button(self, text="← Return to Hub", 
-                   command=self.return_to_hub).grid(row=7, column=0, pady=30)
+        ttk.Button(self, text="Return to Hub", command=self.return_to_hub).grid(row=7, column=0, pady=30)
+
 
 
     def roll_dice(self):
@@ -175,7 +199,7 @@ class KlaKlokGameFrame(tk.Frame):
         dice = [random.choice(self.symbols) for _ in range(3)]
         self.dice_var.set(" | ".join(dice))
 
-        # Calculate winnings
+        # Calculate the winnings result
         total_won = 0
         result_text = "=== ROUND RESULT ===\n\n"
 
@@ -192,7 +216,7 @@ class KlaKlokGameFrame(tk.Frame):
         # Record game
         self.player.record_game(total_bet, total_won)
 
-        # Update GUI Results
+        # Update GUI result
         result_text += f"\nWagered: ${total_bet}\n"
         result_text += f"Payout: ${total_won}"
         self.result_var.set(result_text)
@@ -215,8 +239,10 @@ class KlaKlokGameFrame(tk.Frame):
             entry.delete(0, tk.END)
             entry.insert(0, "0")
 
+
+
     def return_to_hub(self):
-        # Print terminal stats for debugging
+        # Print terminal stats 
         print("\n___________________________________")
         print("    KLA-KLOK FINAL SESSION STATS")
         print("___________________________________")
@@ -276,3 +302,19 @@ class KlaKlokGameFrame(tk.Frame):
             self.master.return_to_hub()
         else:
             self.master.destroy()
+
+
+
+def simulate_klaklok_rounds(rounds=100, starting_balance=1000):
+    player = Player(starting_balance)
+    symbols = ["Tiger", "Gourd", "Hen", "Fish", "Crab", "Prawn"]
+    
+    for _ in range(rounds):
+        wager = random.choice([5, 10, 20, 50])
+        if wager > player.balance: break
+        bet_symbol = random.choice(symbols)
+        dice = [random.choice(symbols) for _ in range(3)]
+        matches = dice.count(bet_symbol)
+        payout = (wager + (wager * matches)) if matches > 0 else 0
+        player.record_game(wager, payout)
+    return player.stats, player.history
