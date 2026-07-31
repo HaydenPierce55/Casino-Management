@@ -153,7 +153,8 @@ class LoginFrame(tk.Frame):
             cursor.execute("SELECT PASSWORD, ROLE, BALANCE FROM USERS WHERE USERNAME = ?", (username,))
             row = cursor.fetchone()
             conn.close()
-            
+
+            # Check to make sure row is valid AND the passwords match
             if row and row[0] == password:
                 # Store user data in master controller
                 self.master.current_user = username
@@ -854,32 +855,32 @@ class AdminHubFrame(tk.Frame):
         try:
             from Games.Keno.Keno import simulate_keno_rounds
         except ImportError:
-            ImportError: simulate_keno_rounds = None
+            simulate_keno_rounds = None
             
         try:
             from Games.Slots.Slots import simulate_slots_rounds
         except ImportError:
-            ImportError: simulate_slots_rounds = None
+            simulate_slots_rounds = None
             
         try:
             from Games.Roulette.Roulette import simulate_roulette_rounds
         except ImportError:
-            ImportError: simulate_roulette_rounds = None
+            simulate_roulette_rounds = None
 
         try:
             from Games.Bingo.Bingo import simulate_bingo_rounds
         except ImportError: 
-            ImportError: simulate_bingo_rounds = None
+            simulate_bingo_rounds = None
             
         try:
             from Games.Kla_Klok.Kla_Klok import simulate_klaklok_rounds
         except ImportError:
-            ImportError: simulate_klaklok_rounds = None
+            simulate_klaklok_rounds = None
             
         try:
             from Games.Ride_The_Bus.Ride_The_Bus import simulate_ride_the_bus_rounds
         except ImportError:
-            ImportError: simulate_ride_the_bus_rounds = None
+            simulate_ride_the_bus_rounds = None
 
         # Round simulation
         try:

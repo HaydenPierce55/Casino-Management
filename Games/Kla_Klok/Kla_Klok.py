@@ -5,11 +5,10 @@ from pathlib import Path
 import random
 import os
 import sqlite3
+from stats import Player
 
 
-
-#____________________________________________________________________________________________________
-# SECTION 1: ASSET MANAGEMENT & PATHS
+# SECTION 1: Asset Management & Paths
 
 DIR_SCRIPT = Path(__file__).parent.resolve()
 FIGURES_DIR = DIR_SCRIPT / "Kla_Klok_Figures"
@@ -24,65 +23,10 @@ symbol_images = {
 }
 
 
-
-
-
-#____________________________________________________________________________________________________
-# SECTION 2: Player Class Definition
-
-class Player:
-    """Shared Player stat tracker"""
-    def __init__(self, balance):
-        self.balance = balance
-        self.stats = {
-            'total_wagered': 0.0, 'total_payout': 0.0, 'total_net_profit': 0.0,
-            'total_rounds_played': 0, 'total_player_wins': 0, 'total_casino_wins': 0,
-            'peak_balance': balance, 'ruin_point': False
-        }
-        self.history = []
-
-
-
-    def record_game(self, round_wager, round_payout):
-        round_net_profit = round_payout - round_wager
-        self.balance += round_net_profit
-
-        if self.balance <= 0:
-            self.stats['ruin_point'] = True
-        if self.balance > self.stats['peak_balance']:
-            self.stats['peak_balance'] = self.balance
-
-        round_outcome = "Win" if round_payout > round_wager else "Loss"
-        if round_outcome == "Win":
-            self.stats['total_player_wins'] += 1
-        else:
-            self.stats['total_casino_wins'] += 1
-
-        self.stats['total_rounds_played'] += 1
-        self.stats['total_wagered'] += round_wager
-        self.stats['total_payout'] += round_payout
-        self.stats['total_net_profit'] += round_net_profit
-
-        self.history.append({
-            'round_number': self.stats['total_rounds_played'],
-            'round_wager': round_wager,
-            'round_payout': round_payout,
-            'round_net_profit': round_net_profit,
-            'round_end_balance': self.balance,
-            'round_outcome': round_outcome
-        })
-
-
-
-
-
-#____________________________________________________________________________________________________
-# SECTION 3: Kla-Klok Game Frame Definition
+# SECTION 2: Kla-Klok Game Frame Definition
 
 class KlaKlokGameFrame(tk.Frame):
     target_state = 'zoomed'
-
-
 
     def __init__(self, master):
         super().__init__(master)
@@ -104,8 +48,7 @@ class KlaKlokGameFrame(tk.Frame):
 
         self.create_gui()
 
-
-
+    # GUI of all figures, total of 6 figures
     def create_gui(self):
         # Title
         ttk.Label(self, text="KLA-KLOK (ខ្លាឃ្លោក)", font=("Arial", 18, "bold")).grid(row=0, column=0, pady=10)
@@ -170,8 +113,6 @@ class KlaKlokGameFrame(tk.Frame):
 
         # Return Button
         ttk.Button(self, text="Return to Hub", command=self.return_to_hub).grid(row=7, column=0, pady=30)
-
-
 
     def roll_dice(self):
         bets = {}
@@ -239,8 +180,7 @@ class KlaKlokGameFrame(tk.Frame):
             entry.delete(0, tk.END)
             entry.insert(0, "0")
 
-
-
+    # Print stats and record to database
     def return_to_hub(self):
         # Print terminal stats 
         print("\n___________________________________")
@@ -302,8 +242,6 @@ class KlaKlokGameFrame(tk.Frame):
             self.master.return_to_hub()
         else:
             self.master.destroy()
-
-
 
 def simulate_klaklok_rounds(rounds=100, starting_balance=1000):
     player = Player(starting_balance)

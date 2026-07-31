@@ -4,6 +4,8 @@ from PIL import Image, ImageTk
 import random
 import os
 import sqlite3
+from stats import Player
+
 
 
 
@@ -12,7 +14,6 @@ import sqlite3
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CARD_DIR = os.path.join(BASE_DIR, "assets", "cards")
-
 
 
 
@@ -26,7 +27,7 @@ class RideTheBus:
         self.casino = None
 
         # Player Data
-        self.balance = starting_balance
+        self.player = Player(starting_balance)
         self.current_bet = 0
 
         # Game State
@@ -36,17 +37,11 @@ class RideTheBus:
         self.current_card = None
         self.next_card = None
 
-        # Session Stats
-        self.starting_balance = starting_balance
-        self.rounds_played = 0
+        # Ride The Bus-specific statistics
         self.rounds_attempted = 0
-        self.total_wagered = 0
-        self.total_payout = 0
-        self.peak_balance = starting_balance
-        self.wins = 0
+        self.correct_guesses = 0
         self.losses = 0
         self.pull_outs = 0
-        self.round_history = []
         
 
         # Card Data
@@ -138,7 +133,7 @@ class RideTheBus:
         ).pack(pady=(20, 10))
 
         # Tk Variables
-        self.balance_var = tk.StringVar(value=f"Balance: ${self.balance}")
+        self.balance_var = tk.StringVar(value=f"Balance: ${self.player.balance}")
         self.bet_var = tk.StringVar()
         self.status_var = tk.StringVar(
             value="Enter a bet and click Start Round."
@@ -188,23 +183,23 @@ class RideTheBus:
         ).pack(pady=10)
 
         # Betting
-        bet_frame = ttk.Frame(self.root)
-        bet_frame.pack(pady=10)
+        self.bet_frame = ttk.Frame(self.root)
+        self.bet_frame.pack(pady=10)
 
         ttk.Label(
-            bet_frame,
+            self.bet_frame,
             text="Bet:"
         ).grid(row=0, column=0, padx=5)
 
         self.bet_entry = ttk.Entry(
-            bet_frame,
+            self.bet_frame,
             textvariable=self.bet_var,
             width=10
         )
         self.bet_entry.grid(row=0, column=1)
 
         self.start_button = ttk.Button(
-            bet_frame,
+            self.bet_frame,
             text="Start Round",
             command=self.start_round
         )
@@ -256,7 +251,7 @@ class RideTheBus:
             if self.current_bet <= 0:
                 raise ValueError
 
-            if self.current_bet > self.balance:
+            if self.current_bet > self.player.balance:
                 messagebox.showerror(
                     "Invalid Bet",
                     "You don't have enough money."
@@ -270,7 +265,6 @@ class RideTheBus:
             )
             return
         
-        self.total_wagered += self.current_bet
 
         # Reset game
         self.round = 1
@@ -278,7 +272,9 @@ class RideTheBus:
 
         self.round_var.set("Round 1 of 4")
         self.multiplier_var.set("Multiplier: x1")
-
+        
+        self.bet_frame.pack_forget()
+        
         self.build_deck()
 
         self.current_card = self.draw_card()
@@ -332,7 +328,7 @@ class RideTheBus:
 
         if guess == actual:
             
-            self.wins += 1
+            self.correct_guesses += 1
 
             self.current_card = self.next_card
 
@@ -404,7 +400,7 @@ class RideTheBus:
 
         if guess == actual:
             
-            self.wins += 1
+            self.correct_guesses += 1
 
             self.current_card = self.next_card
 
@@ -482,7 +478,7 @@ class RideTheBus:
 
         if guess == actual:
 
-            self.wins += 1
+            self.correct_guesses += 1
             
             self.current_card = third_card
 
@@ -569,7 +565,7 @@ class RideTheBus:
 
         if guess == final_card["suit"]:
             
-            self.wins += 1
+            self.correct_guesses += 1
 
             self.win_round()
 
@@ -577,30 +573,37 @@ class RideTheBus:
 
             self.lose_round()
 
-
+    def record_completed_game(self, payout, outcome):
+        self.player.record_game(
+            round_wager=self.current_bet,
+            round_payout=payout,
+            outcome=outcome
+        )
 
     # Player Pulls Out
     def pull_out(self):
 
         winnings = self.current_bet * self.multiplier
-
-        self.balance += winnings
-
-        self.total_payout += winnings
         self.pull_outs += 1
-        self.rounds_played += 1
 
-        if self.balance > self.peak_balance:
-            self.peak_balance = self.balance
-            
-        self.balance_var.set(f"Balance: ${self.balance}")
+        self.record_completed_game(
+            payout=winnings,
+            outcome="Pull Out"
+        )
+
+        self.balance_var.set(
+            f"Balance: ${self.player.balance:.2f}"
+        )
 
         self.print_round_data(
             outcome="Pull Out",
             payout=winnings
         )
 
-        self.status_var.set(f"You pulled out and walked away with ${winnings}!")
+        self.status_var.set(
+            f"You pulled out and walked away with ${winnings}!"
+        )
+
         self.reset_game()
 
 
@@ -610,22 +613,24 @@ class RideTheBus:
 
         winnings = self.current_bet * 32
 
-        self.balance += winnings
+        self.record_completed_game(
+            payout=winnings,
+            outcome="Win"
+        )
 
-        self.total_payout += winnings
-        self.rounds_played += 1
+        self.balance_var.set(
+            f"Balance: ${self.player.balance:.2f}"
+        )
 
-        if self.balance > self.peak_balance:
-            self.peak_balance = self.balance
-
-        self.balance_var.set(f"Balance: ${self.balance}")
-        
         self.print_round_data(
             outcome="Win",
             payout=winnings
         )
 
-        self.status_var.set(f"Winner! You completed Ride the Bus and won ${winnings}!")
+        self.status_var.set(
+            f"Winner! You completed Ride the Bus and won ${winnings}!"
+        )
+
         self.reset_game()
 
 
@@ -633,19 +638,26 @@ class RideTheBus:
     # Player Loses
     def lose_round(self):
 
-        self.balance -= self.current_bet
-
         self.losses += 1
-        self.rounds_played += 1
 
-        self.balance_var.set(f"Balance: ${self.balance}")
-        
+        self.record_completed_game(
+            payout=0,
+            outcome="Loss"
+        )
+
+        self.balance_var.set(
+            f"Balance: ${self.player.balance:.2f}"
+        )
+
         self.print_round_data(
             outcome="Loss",
             payout=0
         )
 
-        self.status_var.set(f"Game Over! You lost ${self.current_bet}.")
+        self.status_var.set(
+            f"Game Over! You lost ${self.current_bet}."
+        )
+
         self.reset_game()
 
 
@@ -656,6 +668,8 @@ class RideTheBus:
         self.current_bet = 0
 
         self.bet_var.set("")
+        
+        self.bet_frame.pack(pady=10)
 
         self.round = 1
         self.multiplier = 1
@@ -670,7 +684,7 @@ class RideTheBus:
         )
 
         self.balance_var.set(
-            f"Balance: ${self.balance}"
+            f"Balance: ${self.player.balance:.2f}"
         )
 
         self.button1.grid_remove()
@@ -687,29 +701,28 @@ class RideTheBus:
 
     def print_round_data(self, outcome, payout):
 
-        if outcome == "Loss":
-            net = -self.current_bet
-        else:
-            net = payout
+        round_data = self.player.history[-1]
 
         print("\n" + "=" * 45)
-        print(f"RIDE THE BUS - ROUND {self.rounds_played}")
+        print(
+            f"RIDE THE BUS - GAME "
+            f"{round_data['round_number']}"
+        )
         print("=" * 45)
-        print(f"Outcome       : {outcome}")
-        print(f"Wager         : ${self.current_bet}")
-        print(f"Payout        : ${payout}")
-        print(f"Net Profit    : ${net}")
-        print(f"End Balance   : ${self.balance}")
+        print(f"Outcome       : {round_data['round_outcome']}")
+        print(f"Wager         : ${round_data['round_wager']:.2f}")
+        print(f"Payout        : ${round_data['round_payout']:.2f}")
+        print(
+            f"Net Profit    : "
+            f"${round_data['round_net_profit']:.2f}"
+        )
+        print(
+            f"End Balance   : "
+            f"${round_data['round_end_balance']:.2f}"
+        )
         print(f"Multiplier    : x{self.multiplier}")
         print("=" * 45)
         
-        self.round_history.append({
-            "wager": self.current_bet,
-            "payout": payout,
-            "net": net,
-            "balance": self.balance,
-            "outcome": outcome
-        })
 
 
 
@@ -717,29 +730,32 @@ class RideTheBus:
     def on_close(self):
 
         if self.casino:
-            self.casino.player_balance = self.balance
+            self.casino.player_balance = self.player.balance
             self.casino.update_balance()
-            
-        net_profit = self.balance - self.starting_balance
 
-        win_rate = 0
-        if self.rounds_attempted != 0:
-            win_rate = (self.wins / self.rounds_attempted) * 100
+        stats = self.player.stats
+
+        guess_win_rate = 0.0
+        if self.rounds_attempted > 0:
+            guess_win_rate = (
+                self.correct_guesses /
+                self.rounds_attempted
+            ) * 100
 
         print("\n" + "=" * 50)
         print("RIDE THE BUS - END GAME DATA")
         print("=" * 50)
-        print(f"Starting Balance : ${self.starting_balance}")
-        print(f"Ending Balance   : ${self.balance}")
-        print(f"Peak Balance     : ${self.peak_balance}")
-        print(f"Rounds Played    : {self.rounds_played}")
-        print(f"Wins             : {self.wins}")
-        print(f"Losses           : {self.losses}")
+        print(f"Ending Balance   : ${self.player.balance:.2f}")
+        print(f"Peak Balance     : ${stats['peak_balance']:.2f}")
+        print(f"Games Played     : {stats['total_rounds_played']}")
+        print(f"Profitable Games : {stats['total_player_wins']}")
+        print(f"Casino Wins      : {stats['total_casino_wins']}")
+        print(f"Correct Guesses  : {self.correct_guesses}")
         print(f"Pull Outs        : {self.pull_outs}")
-        print(f"Total Wagered    : ${self.total_wagered}")
-        print(f"Total Payout     : ${self.total_payout}")
-        print(f"Net Profit       : ${net_profit}")
-        print(f"Win Rate         : {win_rate:.1f}%")
+        print(f"Total Wagered    : ${stats['total_wagered']:.2f}")
+        print(f"Total Payout     : ${stats['total_payout']:.2f}")
+        print(f"Net Profit       : ${stats['total_net_profit']:.2f}")
+        print(f"Guess Win Rate   : {guess_win_rate:.1f}%")
         print("=" * 50 + "\n")
 
         self.root.destroy()
@@ -779,17 +795,15 @@ class RideTheBusGameFrame(ttk.Frame):
     def save_session_to_database(self):
 
         # Do not create an empty database session
-        if self.game.rounds_played == 0:
+        if not self.game.player.history:
             return
 
-        net_profit = (
-            self.game.balance -
-            self.game.starting_balance
-        )
 
         try:
             conn = sqlite3.connect("Casino_Data.db")
             cursor = conn.cursor()
+
+            stats = self.game.player.stats
 
             cursor.execute("""
                 INSERT INTO SESSION_STATS (
@@ -806,17 +820,17 @@ class RideTheBusGameFrame(ttk.Frame):
             """, (
                 self.master.current_user,
                 "Ride The Bus",
-                self.game.rounds_played,
-                self.game.total_wagered,
-                self.game.total_payout,
-                net_profit,
-                self.game.peak_balance,
-                self.game.balance
+                stats["total_rounds_played"],
+                stats["total_wagered"],
+                stats["total_payout"],
+                stats["total_net_profit"],
+                stats["peak_balance"],
+                self.game.player.balance
             ))
-
+ 
             session_id = cursor.lastrowid
 
-            for round_data in self.game.round_history:
+            for round_data in self.game.player.history:
                 cursor.execute("""
                     INSERT INTO RIDETHEBUS_ROUNDS (
                         SESSION_ID,
@@ -831,11 +845,11 @@ class RideTheBusGameFrame(ttk.Frame):
                 """, (
                     session_id,
                     self.master.current_user,
-                    round_data["wager"],
-                    round_data["payout"],
-                    round_data["net"],
-                    round_data["balance"],
-                    round_data["outcome"]
+                    round_data["round_wager"],
+                    round_data["round_payout"],
+                    round_data["round_net_profit"],
+                    round_data["round_end_balance"],
+                    round_data["round_outcome"]
                 ))
 
             conn.commit()
@@ -851,16 +865,13 @@ class RideTheBusGameFrame(ttk.Frame):
 
     def print_end_game_data(self):
 
-        net_profit = (
-            self.game.balance -
-            self.game.starting_balance
-        )
+        stats = self.game.player.stats
 
-        win_rate = 0
+        guess_win_rate = 0
 
-        if self.game.rounds_attempted != 0:
-            win_rate = (
-                self.game.wins /
+        if self.game.rounds_attempted > 0:
+            guess_win_rate = (
+                self.game.correct_guesses /
                 self.game.rounds_attempted
             ) * 100
 
@@ -868,37 +879,43 @@ class RideTheBusGameFrame(ttk.Frame):
         print("RIDE THE BUS - END GAME DATA")
         print("=" * 50)
         print(
-            f"Starting Balance : "
-            f"${self.game.starting_balance}"
-        )
-        print(
             f"Ending Balance   : "
-            f"${self.game.balance}"
+            f"${self.game.player.balance:.2f}"
         )
         print(
             f"Peak Balance     : "
-            f"${self.game.peak_balance}"
+            f"${stats['peak_balance']:.2f}"
         )
         print(
-            f"Rounds Played    : "
-            f"{self.game.rounds_played}"
+            f"Games Played     : "
+            f"{stats['total_rounds_played']}"
         )
-        print(f"Wins             : {self.game.wins}")
-        print(f"Losses           : {self.game.losses}")
         print(
-            f"Pull Outs        : "
-            f"{self.game.pull_outs}"
+            f"Profitable Games : "
+            f"{stats['total_player_wins']}"
         )
+        print(
+            f"Casino Wins      : "
+            f"{stats['total_casino_wins']}"
+        )
+        print(
+            f"Correct Guesses  : "
+            f"{self.game.correct_guesses}"
+        )
+        print(f"Pull Outs        : {self.game.pull_outs}")
         print(
             f"Total Wagered    : "
-            f"${self.game.total_wagered}"
+            f"${stats['total_wagered']:.2f}"
         )
         print(
             f"Total Payout     : "
-            f"${self.game.total_payout}"
+            f"${stats['total_payout']:.2f}"
         )
-        print(f"Net Profit       : ${net_profit}")
-        print(f"Win Rate         : {win_rate:.1f}%")
+        print(
+            f"Net Profit       : "
+            f"${stats['total_net_profit']:.2f}"
+        )
+        print(f"Guess Win Rate   : {guess_win_rate:.1f}%")
         print("=" * 50 + "\n")
 
 
@@ -906,13 +923,13 @@ class RideTheBusGameFrame(ttk.Frame):
     def close_game(self):
 
         # Transfer the updated balance back to main.py
-        self.master.user_balance = self.game.balance
+        self.master.user_balance = self.game.player.balance
 
         # Update the current runtime balance cache
         if self.master.current_user:
             self.master.session_balances[
                 self.master.current_user
-            ] = self.game.balance
+            ] = self.game.player.balance
 
         # Save and print the session
         self.save_session_to_database()
@@ -944,16 +961,11 @@ def open_game(parent, casino):
 
 
 def simulate_ride_the_bus_rounds(rounds=100, starting_balance=1000):
-    stats = {
-        'total_wagered': 0.0, 'total_payout': 0.0, 'total_net_profit': 0.0,
-        'total_rounds_played': 0, 'peak_balance': starting_balance
-    }
-    history = []
-    balance = starting_balance
+    player = Player(starting_balance)
     
     for _ in range(rounds):
         wager = random.choice([5, 10, 20, 50])
-        if wager > balance: break
+        if wager > player.balance: break
         
         rng = random.random()
         if rng < 0.50: payout = 0
@@ -964,21 +976,6 @@ def simulate_ride_the_bus_rounds(rounds=100, starting_balance=1000):
         elif rng < 0.99: payout = 0
         else: payout = wager * 32
         
-        net = payout - wager
-        balance += net
+        player.record_game(wager, payout)
         
-        if balance > stats['peak_balance']:
-            stats['peak_balance'] = balance
-            
-        stats['total_rounds_played'] += 1
-        stats['total_wagered'] += wager
-        stats['total_payout'] += payout
-        stats['total_net_profit'] += net
-        
-        history.append({
-            'round_wager': wager, 'round_payout': payout,
-            'round_net_profit': net, 'round_end_balance': balance,
-            'round_outcome': "Win" if payout > wager else "Loss"
-        })
-        
-    return stats, history
+    return player.stats, player.history

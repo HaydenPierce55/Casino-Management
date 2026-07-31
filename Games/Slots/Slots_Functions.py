@@ -1,11 +1,13 @@
 import random
 from pathlib import Path
 
+# DIRECTORIES - All directories
 DIR_SCRIPT = Path(__file__).parent.resolve()
 DIR_ASSETS = DIR_SCRIPT / "Assets"
 DIR_GUI = DIR_ASSETS / "GUI"
 DIR_SYMBOLS = DIR_GUI / "Symbols"
 
+# SYMBOLS - All symbols and their file path directories
 symbols = {'seven': DIR_SYMBOLS / 'seven.png',
            '3xbar': DIR_SYMBOLS / '3xbar.png',
            '2xbar': DIR_SYMBOLS / '2xbar.png',
@@ -17,8 +19,10 @@ symbols = {'seven': DIR_SYMBOLS / 'seven.png',
            'cherries': DIR_SYMBOLS / 'cherry.png'
            }
 
+# Bars have an additional table for other cases not in Paytable
 bars = ['3xbar','2xbar','bar']
 
+# PAYTABLE - All valid combos
 paytable = {
     ('seven', 'seven', 'seven'): 100,
     ('3xbar', '3xbar', '3xbar'): 75,
@@ -37,11 +41,13 @@ paytable = {
    # symbol1 = cherries: 1
 }
 
-def spinRoller():
+def spinRoller():                                   # Spins each Roller / Reel to get a random symbol
     print("--- Spinning Roller ---")
+
+    # Return a random symbol from the list of symbols
     return random.choice(list(symbols.keys()))
 
-def symbolCheck(symbol1, symbol2, symbol3):
+def symbolCheck(symbol1, symbol2, symbol3):         # Check if the rolled symbols are winners, if so then return that multiplier
 
     multiplier = 0
     combo = (symbol1, symbol2, symbol3)
@@ -51,6 +57,8 @@ def symbolCheck(symbol1, symbol2, symbol3):
     if combo in paytable:
         multiplier = paytable[combo]
         print(f"\n +++ 3 {symbol1}'s of a kind! +++")
+
+    # If combo is NOT in paytable, check the rest of the valid combos:
     
     # Any 3 Bars
     elif bar_count == 3:

@@ -4,50 +4,9 @@ from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
 import sqlite3
 import random
+from stats import Player
 
 
-
-#____________________________________________________________________________________________________
-# SECTION 1: Player Class Definition
-
-class Player:
-    # "Player" Class acts as a data tracker
-    def __init__(self, balance):
-        self.balance = balance
-        self.stats = {
-            'total_wagered': 0.0, 'total_payout': 0.0, 'total_net_profit': 0.0,
-            'total_rounds_played': 0, 'total_player_wins': 0, 'total_casino_wins': 0,
-            'peak_balance': balance, 'ruin_point': False
-        }
-        self.history = []
-
-
-
-    def record_game(self, round_wager, round_payout):
-        net = round_payout - round_wager
-        self.balance += net
-        if self.balance <= 0: self.stats['ruin_point'] = True
-        if self.balance > self.stats['peak_balance']: self.stats['peak_balance'] = self.balance
-        if round_payout > round_wager: self.stats['total_player_wins'] += 1
-        else: self.stats['total_casino_wins'] += 1
-        
-        self.stats['total_rounds_played'] += 1
-        self.stats['total_wagered'] += round_wager
-        self.stats['total_payout'] += round_payout
-        self.stats['total_net_profit'] += net
-        
-        self.history.append({
-            'round_wager': round_wager, 'round_payout': round_payout,
-            'round_net_profit': net, 'round_end_balance': self.balance,
-            'round_outcome': "Win" if round_payout > round_wager else "Loss"
-        })
-
-
-
-
-
-#____________________________________________________________________________________________________
-# SECTION 2: Game Class Definition
 
 class SlotsGameFrame(tk.Frame):
     target_state = 'zoomed'
@@ -61,40 +20,43 @@ class SlotsGameFrame(tk.Frame):
         self.player = Player(initial_balance)
         self.player_money = tk.IntVar(value=int(self.player.balance))
 
+        # tk Variables
         self.current_bet = tk.IntVar(value=0)
         self.status = tk.StringVar(value="Enter a bet, then commit it to start playing!")
         self.last_win = tk.StringVar(value="You have not won anything yet!")
 
+        # Bet & Symbol Variables
         self.bet_placed = False
         self.symbol_images = {}
         self.labels_Reels = []
         self.input_bet = tk.StringVar(value="")
 
+        # Pre-Load images and create main Slots GUI
         self.load_images()
         self.create_gui()
 
 
 
-    def load_images(self):
+   
+    def load_images(self):       # Initialize all images on program start
         for symbol, path in symbols.items():
-            try:
+            try:                                                            # Try loading each of the images defined at top
                 pil_img = Image.open(path)
                 pil_img = pil_img.resize((100, 100))
                 self.symbol_images[symbol] = ImageTk.PhotoImage(pil_img)
-            except Exception as e:
+            except Exception as e:                                          # If error occured loading image, print message
                 print(f"Error loading image for {symbol}: {e}")
                 self.symbol_images[symbol] = None
 
 
 
-    def create_gui(self):
-        self.columnconfigure(0, weight=1)
+    def create_gui(self):       # Creates the main Slot Machine GUI
 
+        self.columnconfigure(0, weight=1)
 
 
         # ===== Frame Title =====
         ttk.Label(self, text="CLASSIC SLOTS", font=("Arial", 18, "bold")).grid(row=0, column=0, pady=10)
-
 
 
         # ===== Top Info Frame (Balance & Paytable) =====
@@ -103,6 +65,7 @@ class SlotsGameFrame(tk.Frame):
 
         # ----- Paytable Image w/ Scaling -----
         try:
+            # Set Paytable image Path and Size, then convert to tk Image for use on labels
             paytable_path = DIR_GUI / "Paytable.png"
             paytable_pil_img = Image.open(paytable_path)
             scale = 0.20
@@ -111,57 +74,65 @@ class SlotsGameFrame(tk.Frame):
             paytable_pil_img = paytable_pil_img.resize((new_w, new_h))
             self.paytable_img = ImageTk.PhotoImage(paytable_pil_img)
 
+            # Create Paytable label and then add to grid
             ttk.Label(frame_TopInfo, image=self.paytable_img, relief="solid", padding=10).grid(row=0, column=0)
+
         except Exception as e:
+            # If an error occurs loading the paytable, print message
             print("Paytable error:", e)
 
+        # Show player's current balance
         frame_balance = ttk.Frame(frame_TopInfo)
         frame_balance.grid(row=1, column=0, sticky="w", pady=8)
         ttk.Label(frame_balance, text="Balance: $", font=("Arial", 14, "bold")).grid(row=0, column=0, sticky="w", padx=5)
         ttk.Label(frame_balance, textvariable=self.player_money, font=("Arial", 14, "bold")).grid(row=0, column=1, sticky="w")
 
 
-
         # ===== Slot Reels =====
-        frame_Reels = ttk.Frame(self)
-        frame_Reels.grid(row=2, column=0, pady=15)
-        for i in range(3):
+        frame_Reels = ttk.Frame(self)                   # Frame: Reels
+        frame_Reels.grid(row=2, column=0, pady=15)      # Put Reels Frame on grid
+        for i in range(3):                              # Set up 3 Reels using a for loop
+
+            # Create reels using labels, set the image, attach to grid, and then add it to the labels_reels variable to keep track of them
             label = tk.Label(frame_Reels, image=self.symbol_images.get('seven'), bd=4, relief="sunken")
             label.grid(row=0, column=i, padx=15, pady=10)
             self.labels_Reels.append(label)
+
+            # Save image reference
             if 'seven' in self.symbol_images:
                 label.image = self.symbol_images['seven']
-
 
 
         # ===== Betting Area =====
         frame_BetArea = ttk.Frame(self)
         frame_BetArea.grid(row=3, column=0, pady=10)
 
+        # Current Bet tracking label
         ttk.Label(frame_BetArea, text="Current Bet: $", font=("Arial", 14, "bold")).grid(row=0, column=0, pady=5)
         ttk.Label(frame_BetArea, textvariable=self.current_bet, font=("Arial", 14, "bold"), width=8).grid(row=0, column=1)
 
+        # Bet Entry section
         frame_Bet = ttk.Frame(frame_BetArea)
         frame_Bet.grid(row=1, column=0, columnspan=2)
         ttk.Label(frame_Bet, text="Bet: $").grid(row=0, column=0, padx=5)
         self.entry_Bet = ttk.Entry(frame_Bet, textvariable=self.input_bet, width=12)
         self.entry_Bet.grid(row=0, column=1, padx=5)
 
+        # Place bet button
         ttk.Button(frame_BetArea, text="Place Bet", command=self.place_bet).grid(row=2, column=0, columnspan=2, pady=8)
-
 
 
         # ===== Spin Button =====      
         ttk.Button(self, text="Pull Lever", command=self.spin).grid(row=4, column=0, pady=15)
 
 
-
         # ===== Bottom Info (Status & last Win) =====
         frame_Notifs = ttk.Frame(self)
         frame_Notifs.grid(row=5, column=0, pady=10)
+
+        # Status and Last-Win tracker labels
         ttk.Label(frame_Notifs, textvariable=self.status, font=('Arial', 11, "bold")).grid(row=0, column=0)
         ttk.Label(frame_Notifs, textvariable=self.last_win, font=("Arial", 12)).grid(row=1, column=0)
-
 
 
         # ===== Return to Hub Button =====
@@ -169,7 +140,8 @@ class SlotsGameFrame(tk.Frame):
 
 
 
-    def place_bet(self):
+    def place_bet(self):        # Sets the bet, if valid, for the next spin until changed
+
         # Check if bet in "Bet Entry" is valid...
         try:
             new_bet = int(self.input_bet.get().strip())
@@ -206,10 +178,12 @@ class SlotsGameFrame(tk.Frame):
         symbol2 = spinRoller()
         symbol3 = spinRoller()
 
+        # Set the image of each reel to the symbol it spun
         self.labels_Reels[0].config(image=self.symbol_images.get(symbol1))
         self.labels_Reels[1].config(image=self.symbol_images.get(symbol2))
         self.labels_Reels[2].config(image=self.symbol_images.get(symbol3))
 
+        # Check for winnings. If so, calculate them.
         multiplier = symbolCheck(symbol1, symbol2, symbol3)
         winnings = bet * multiplier
         
@@ -217,8 +191,9 @@ class SlotsGameFrame(tk.Frame):
         self.player.record_game(bet, winnings)
         new_balance = self.player.balance
 
+        # Set User's new balacne after win/loss
         self.player_money.set(int(new_balance))
-        if hasattr(self.master, 'user_balance'):
+        if hasattr(self.master, 'user_balance'):        # Set user balance in the main casino
             self.master.user_balance = new_balance
 
         # Calculate Multiplier
@@ -231,14 +206,15 @@ class SlotsGameFrame(tk.Frame):
             self.status.set("--- No win this time ---")
 
 
-
-    def return_to_hub(self):
+   
+    def return_to_hub(self):        # Return's Player to the main Casino window
         # Database Logging
         if self.player.history:
             try:
                 conn = sqlite3.connect("Casino_Data.db")
                 cursor = conn.cursor()
-                
+
+                # Add single round info to the per-session database
                 cursor.execute("""
                     INSERT INTO SESSION_STATS (
                         USERNAME, GAME_TYPE, ROUNDS_PLAYED, TOTAL_WAGERED, 
@@ -252,6 +228,7 @@ class SlotsGameFrame(tk.Frame):
                 
                 session_id = cursor.lastrowid
                 
+                # Add round info to the cumulative database
                 for rd in self.player.history:
                     cursor.execute("""
                         INSERT INTO SLOTS_ROUNDS (
@@ -276,22 +253,26 @@ class SlotsGameFrame(tk.Frame):
 
 
 
-# Game simulation for data tracking
-def simulate_slots_rounds(rounds=100, starting_balance=1000):
+def simulate_slots_rounds(rounds=100, starting_balance=1000):       # Game simulation for data tracking
+    # Starting variables
     player = Player(starting_balance)
     symbol_names = list(symbols.keys())
-    
+
+    # For X rounds, run this:
     for _ in range(rounds):
         wager = random.choice([5, 10, 20, 50, 100])
         if wager > player.balance:
             break
             
+        # Choose random symbols
         s1, s2, s3 = random.choice(symbol_names), random.choice(symbol_names), random.choice(symbol_names)
-        
+
+        # Variable setup for calculations
         multiplier = 0
         combo = (s1, s2, s3)
         bar_count = sum(s in bars for s in combo)
         
+        # Check paytable for any winnings
         if combo in paytable: multiplier = paytable[combo]
         elif bar_count == 3: multiplier = 10
         elif [s1, s2, s3].count('3xbar') == 2: multiplier = 8
@@ -299,7 +280,8 @@ def simulate_slots_rounds(rounds=100, starting_balance=1000):
         elif [s1, s2, s3].count('bar') == 2: multiplier = 3
         elif s1 == 'cherries' and s2 == 'cherries': multiplier = 2
         elif s1 == 'cherries': multiplier = 1
-        
+
+        # Set player's balance and then record game
         payout = wager * multiplier
         player.record_game(wager, payout)
         
