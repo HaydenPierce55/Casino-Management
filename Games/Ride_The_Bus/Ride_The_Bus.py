@@ -91,7 +91,7 @@ class RideTheBus:
 
         rank = card["rank"]
 
-        # Your deck uses "10", but the filenames use "T"
+        # Deck uses "10", but the filenames use "T"
         if rank == "10":
             rank = "T"
 
@@ -925,7 +925,7 @@ class RideTheBusGameFrame(ttk.Frame):
         # Transfer the updated balance back to main.py
         self.master.user_balance = self.game.player.balance
 
-        # Update the current runtime balance cache
+        # Update the current user balance
         if self.master.current_user:
             self.master.session_balances[
                 self.master.current_user
