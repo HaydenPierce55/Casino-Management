@@ -939,26 +939,6 @@ class RideTheBusGameFrame(ttk.Frame):
         self.master.return_to_hub()
 
 
-        
-def open_game(parent, casino):
-
-    game = RideTheBus(
-        starting_balance=casino.player_balance,
-        parent=parent
-    )
-
-    game.casino = casino
-
-    game.root = tk.Toplevel(parent)
-    game.root.title("Ride The Bus")
-    game.root.geometry("700x600")
-    game.root.protocol("WM_DELETE_WINDOW", game.on_close)
-    game.root.transient(parent)
-    game.root.grab_set()
-
-    game.create_gui()
-
-
 
 def simulate_ride_the_bus_rounds(rounds=100, starting_balance=1000):
     player = Player(starting_balance)
